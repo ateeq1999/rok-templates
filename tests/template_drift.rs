@@ -255,12 +255,14 @@ fn the_grpc_template_shares_the_axum_templates_files() -> Result<()> {
 /// where the workspace's `Cargo.lock` is (its ignore list is
 /// `Dockerfile.dockerignore`, read for `-f apps/api/Dockerfile`). The
 /// editor opens the workspace at the root too, so the root holds the
-/// editor settings (`.vscode/settings.json`).
+/// editor settings (`.vscode/settings.json`). Its toolchain pin is the root's
+/// `rust-toolchain.toml`, over every Rust App.
 const BUILT_FROM_THE_ROOT: &[&str] = &[
     ".github/workflows/ci.yml",
     ".dockerignore",
     "Dockerfile",
     ".vscode/settings.json",
+    "rust-toolchain.toml",
 ];
 
 /// The monorepo's api App is the axum template file for file (workspace

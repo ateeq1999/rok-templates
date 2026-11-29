@@ -103,6 +103,22 @@ bun run dev:web    # the web App's dev server
 bun run test:web   # the web App's tests
 ```
 
+## The toolchain
+
+The root's `rust-toolchain.toml` pins the Rust release every Rust App
+(the API, the desktop App and the Rust Client) builds, lints and formats
+with, `clippy` and `rustfmt` included: the release this template's
+checks ran on, so a new lint reaches the project only when you move the
+pin. `rustup` installs it on the first `cargo` command, and `api.yml`
+installs the same one. Each `rust-version` stays the oldest Rust that
+crate builds on.
+
+To move the pin, set `channel` to the new release, run `cargo clippy
+--workspace --all-targets -- -D warnings` and fix what the new lints
+find, and set `apps/api/Dockerfile`'s `RUST_VERSION` to the same release
+(the image builds with it; `Dockerfile.dockerignore` leaves the pin file
+out).
+
 ## CI
 
 GitHub runs a repository's workflows from the root's `.github/workflows`
