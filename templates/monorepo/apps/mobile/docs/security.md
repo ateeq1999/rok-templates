@@ -12,7 +12,9 @@ The bearer token and the signed-in user live in `flutter_secure_storage` — Key
 - All requests go over HTTPS in production (an `https://` `API_URL`; enforced by the API, not the client).
 
 ### Screenshot / screen-recording block
-Sensitive screens mix in [`SecureScreenMixin`](../lib/app/core/utils/secure_screen.dart). On Android this sets `FLAG_SECURE` — the OS blocks screenshots, screen recording, and hides the window from the recent-apps preview.
+Sensitive screens mix in [`SecureScreenMixin`](../lib/app/core/utils/secure_screen.dart). On Android this sets `FLAG_SECURE` — the OS blocks screenshots, screen recording, and hides the window from the recent-apps preview — and clears it when the screen goes away.
+
+No plugin does this: the mixin calls the `secure_screen` method channel (`enable` when the screen is shown, `disable` when it is disposed), and `MainActivity.kt` (under `android/app/src/main/kotlin/`) answers it by adding or clearing the flag on its window. `test/widget/secure_screen_test.dart` checks the calls the mixin makes; that the flag blocks a screenshot is Android's to keep, so check it on a device when you change either side.
 
 Currently applied to:
 - `two_factor_view.dart` — TOTP code entry
