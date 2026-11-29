@@ -583,6 +583,20 @@ setting, `cargo.targetDir = true`:
 - Helix (`languages.toml`): `[language-server.rust-analyzer.config.cargo]` with `targetDir = true`
 - Zed (`settings.json`): `"lsp": { "rust-analyzer": { "initialization_options": { "cargo": { "targetDir": true } } } }`
 
+## The toolchain
+
+`rust-toolchain.toml` (at the project's root) pins the Rust release this
+project builds, lints and formats with, `clippy` and `rustfmt` included:
+the release its template's checks ran on, so a new lint reaches the
+project only when you move the pin. `rustup` installs it on the first
+`cargo` command, and CI installs the same one. `rust-version` in
+`Cargo.toml` stays the oldest Rust the project builds on.
+
+To move the pin, set `channel` to the new release, run the checks below
+and fix what the new lints find, and set the Dockerfile's `RUST_VERSION`
+to the same release (the image builds with it; `.dockerignore` leaves the
+pin file out).
+
 ## Checks
 
 ```sh

@@ -11,3 +11,5 @@
 apps/api/storage
 apps/web
 apps/mobile
+# The image's toolchain is RUST_VERSION, the pinned release already.
+rust-toolchain.toml

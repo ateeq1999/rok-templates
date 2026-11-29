@@ -19,6 +19,7 @@ env:
 jobs:
   # fmt, clippy and the crate's own tests (catalog, drift between the
   # templates, packaging). The gates print why they skip: no ROK_DATA_BIN.
+  # "1.94" is the declared minimum (`rust-version`), kept checked.
   check:
     name: Check (Rust ${{ matrix.rust }})
     runs-on: ubuntu-latest
@@ -98,10 +99,13 @@ jobs:
           repository: ateeq1999/rok-data
           ref: ${{ steps.pin.outputs.ref }}
           path: rok-data
+      # The toolchain the templates pin in rust-toolchain.toml, so the gates
+      # check each project on the toolchain it builds with;
+      # tests/toolchain_pin.rs checks the two agree.
       - uses: dtolnay/rust-toolchain@master
         if: steps.pin.outputs.ready == 'true'
         with:
-          toolchain: "1.94"
+          toolchain: "1.99"
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         if: steps.pin.outputs.ready == 'true'
