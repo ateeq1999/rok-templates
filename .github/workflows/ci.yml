@@ -148,6 +148,13 @@ jobs:
           channel: stable
           flutter-version: 3.47.1
           cache: true
+      # `flutter build apk --debug` runs Gradle on the runner's Android SDK
+      # (its ANDROID_HOME) with the JDK the App's Android Gradle Plugin needs.
+      - uses: actions/setup-java@v4
+        if: steps.pin.outputs.ready == 'true' && matrix.gate == 'mobile'
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Build the generator against this checkout
         if: steps.pin.outputs.ready == 'true'
         working-directory: rok-data

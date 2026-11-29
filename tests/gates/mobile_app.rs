@@ -7,7 +7,10 @@
 //! --enforce-lockfile` (its pinned `pubspec.lock`, never a new resolution; it
 //! resolves the generated `clients/dart` by path), `flutter analyze` and
 //! `flutter test`, which runs the sign-in screen's golden test with the
-//! App's bundled fonts (and its golden image written byte for byte). Skips with a printed note when `flutter` is absent.
+//! App's bundled fonts (and its golden image written byte for byte), then
+//! `flutter build apk --debug`, which needs an Android SDK: without one it
+//! is skipped with a printed note (never in CI, where the runner has one).
+//! Skips with a printed note when `flutter` is absent.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -63,9 +66,9 @@ fn check(flutter: &Path, dir: &Path, args: &[&str]) -> Result<()> {
     Ok(())
 }
 
-/// The gate: scaffold the monorepo, then resolve, analyze and test the
-/// mobile App, which calls the API through the `clients/dart` init
-/// emitted beside it.
+/// The gate: scaffold the monorepo, then resolve, analyze, test and build
+/// (for Android) the mobile App, which calls the API through the
+/// `clients/dart` init emitted beside it.
 #[test]
 fn monorepo_mobile_app_analyzes_and_tests() -> Result<()> {
     if crate::generator_missing() {
@@ -96,7 +99,30 @@ fn monorepo_mobile_app_analyzes_and_tests() -> Result<()> {
     }
     check(&flutter, &mobile, &["analyze", "--fatal-infos"])?;
     check(&flutter, &mobile, &["test"])?;
+    if has_android_sdk() {
+        check(&flutter, &mobile, &["build", "apk", "--debug"])?;
+    } else {
+        // CI's runner has an SDK: there, a missing one is a broken job,
+        // never a build to skip.
+        ensure!(
+            std::env::var_os("GITHUB_ACTIONS").is_none(),
+            "no Android SDK in CI: set ANDROID_HOME so the mobile gate builds the APK"
+        );
+        eprintln!(
+            "note: skipping `flutter build apk --debug`: no Android SDK \
+             (set ANDROID_HOME, or ANDROID_SDK_ROOT, to one)"
+        );
+    }
     Ok(())
+}
+
+/// Whether `ANDROID_HOME` (or the older `ANDROID_SDK_ROOT`) names an Android
+/// SDK directory.
+fn has_android_sdk() -> bool {
+    ["ANDROID_HOME", "ANDROID_SDK_ROOT"]
+        .into_iter()
+        .filter_map(std::env::var_os)
+        .any(|sdk| Path::new(&sdk).is_dir())
 }
 
 /// The scaffold writes the mobile App's binary files byte for byte, its
