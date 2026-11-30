@@ -86,6 +86,7 @@ SET password_hash = $2,
     locked_until = NULL,
     email_verified = email_verified OR $3
 WHERE id = $1 AND deleted_at IS NULL;
+-- rok:module api-keys
 
 -- name: RevokeAllApiKeys :exec
 -- Revokes every active API key of the account `$1`: a password reset
@@ -93,6 +94,7 @@ WHERE id = $1 AND deleted_at IS NULL;
 UPDATE api_keys
 SET revoked_at = now()
 WHERE user_id = $1 AND revoked_at IS NULL;
+-- rok:end-module
 
 -- name: ChangePassword :execrows
 -- The live account `$1` chose a new password: its hash, and every session

@@ -14,6 +14,7 @@ code that maps a template name to the files a project gets.
 | --- | --- |
 | A template's files | `templates/<template>/` (`actix-api`, `axum-api` and `grpc-api` are their own crates, excluded from this workspace) |
 | Which files a project gets, renaming at init | `src/catalog.rs`, `src/rename.rs` (and their unit tests) |
+| A Module of a template (its files, its `rok:module` fences) | `src/catalog.rs`'s Module entry, the fences in the template, `src/module.rs`; `tests/gates/modules.rs` builds the template with every Module left out |
 | A file both API templates share | both copies; `tests/template_drift.rs` keeps them identical (and `grpc-api`'s copy of the files it shares with `axum-api`) |
 | A `.proto` or tonic service of `grpc-api` | generated: its schema and `rok-data-sqlc.toml`, then regenerate; `build.rs` compiles `proto/` with protox, never `protoc` |
 | A template's generated files | regenerate, never edit: `ROK_DATA_SQLC_UPDATE_EXPECTED=1` with the gates (below) |

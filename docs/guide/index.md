@@ -25,7 +25,8 @@ The templates:
 
 - [The monorepo template](monorepo.md): the api, web, desktop and mobile
   Apps, the one contract, the TypeScript, Dart and Rust clients, the
-  `rok gen` loop, and what is hidden and why.
+  `rok gen` loop, the Modules a project can leave out, and what is hidden
+  and why.
 - [The gRPC template](../../templates/grpc-api/README.md): the server,
   health and reflection, who is calling, the status mapping, your own
   RPCs, and what it shares with the axum template.

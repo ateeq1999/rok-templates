@@ -284,8 +284,10 @@ impl AuthService {
     /// then verified too): the account's password becomes `new_password`,
     /// every older session is signed out, any lock is lifted, and the
     /// token is spent. A reset recovers an account someone else may have
-    /// had, so the same transaction revokes every API key it has and
-    /// spends any pending two-factor sign-in.
+    /// had, so the same transaction spends any pending two-factor sign-in.
+    // rok:module api-keys
+    /// It revokes every API key the account has too.
+    // rok:end-module
     ///
     /// The link is checked first, without spending it: an unknown, expired
     /// or used token is a `400 invalid_token` that costs no breach check
@@ -310,7 +312,9 @@ impl AuthService {
         if queries::reset_password(&mut *tx, spent.user_id, Some(&hash), invited).await? == 0 {
             return Err(invalid_token());
         }
+        // rok:module api-keys
         queries::revoke_all_api_keys(&mut *tx, spent.user_id).await?;
+        // rok:end-module
         queries::revoke_tokens(&mut *tx, spent.user_id, AuthTokenPurpose::TwoFactorPending).await?;
         tx.commit().await?;
         Ok(())
@@ -319,8 +323,11 @@ impl AuthService {
     /// Replaces the password of the account `id` when `current_password`
     /// is right (otherwise a `400 wrong_password`), signs every session
     /// out, the caller's included, and mails a notice. A breached password
-    /// is a `400 breached_password`. The account's API keys keep working:
-    /// whoever changes the password knew the old one, unlike a reset's.
+    /// is a `400 breached_password`.
+    // rok:module api-keys
+    /// The account's API keys keep working: whoever changes the password
+    /// knew the old one, unlike a reset's.
+    // rok:end-module
     pub async fn change_password(
         &self,
         id: UserId,

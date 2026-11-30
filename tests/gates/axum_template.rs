@@ -237,8 +237,8 @@ fn axum_template_guards_recipe_compiles_and_holds() -> Result<()> {
     edit(
         dir,
         "rok-data-sqlc.toml",
-        "exclude = [\"media\",",
-        "exclude = [\"partners\", \"partner_members\", \"staff_members\", \"media\",",
+        "exclude = [\n    \"media\",",
+        "exclude = [\n    \"partners\",\n    \"partner_members\",\n    \"staff_members\",\n    \"media\",",
     )?;
     rok_data_sqlc(dir, &["g"])?;
     rok_data_sqlc(dir, &["check-arch"])?;

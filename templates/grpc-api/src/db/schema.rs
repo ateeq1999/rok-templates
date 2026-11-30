@@ -6,11 +6,10 @@
 /// into an empty database: the tests run it to create the schema.
 pub const SCHEMA_SQL: &str = r#"-- The schema of the target API (api-starter-axum's OpenAPI document), as
 -- far as generation covers it. `users` and `audit_log` have API features;
--- `media` and `api_keys` belong to the hand-written `media` and `api_keys`
--- features, so `rok-data-sqlc.toml` excludes them from the generated API.
+-- `media` belongs to the hand-written `media` feature, so `rok-data-sqlc.toml`
+-- excludes it from the generated API.
 
 CREATE TYPE role AS ENUM ('user', 'admin');
-CREATE TYPE api_key_scope AS ENUM ('read', 'write');
 
 -- Sets `updated_at` on every update.
 CREATE FUNCTION touch_updated_at() RETURNS trigger
@@ -91,20 +90,6 @@ CREATE TABLE media (
     completed_at TIMESTAMPTZ DEFAULT now(),
     expires_at TIMESTAMPTZ
 );
-
--- API keys: only a hash of the key is kept.
-CREATE TABLE api_keys (
-    id UUID PRIMARY KEY,
-    user_id UUID NOT NULL REFERENCES users (id),
-    name TEXT NOT NULL,
-    key_prefix TEXT NOT NULL,
-    key_hash TEXT NOT NULL,
-    scope api_key_scope NOT NULL DEFAULT 'read',
-    expires_at TIMESTAMPTZ,
-    last_used_at TIMESTAMPTZ,
-    revoked_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
 -- What the account flows need: single-use tokens, and the mail outbox
 -- (`users.token_version` is in `0001_init.sql`). `rok-data-sqlc.toml` keeps
 -- the two tables out of the API; the auth features reach them through
@@ -149,9 +134,25 @@ CREATE TABLE totp_recovery_codes (
 );
 
 CREATE INDEX totp_recovery_codes_user ON totp_recovery_codes (user_id);
--- API keys (the `api_keys` feature; the table is in `0001_init.sql`). Every
+-- API keys (the hand-written `api_keys` feature, which `rok-data-sqlc.toml`
+-- excludes from the generated API): only a hash of the key is kept. Every
 -- request sending a key looks it up by its hash, and a user's active keys
 -- are listed and counted.
+
+CREATE TYPE api_key_scope AS ENUM ('read', 'write');
+
+CREATE TABLE api_keys (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users (id),
+    name TEXT NOT NULL,
+    key_prefix TEXT NOT NULL,
+    key_hash TEXT NOT NULL,
+    scope api_key_scope NOT NULL DEFAULT 'read',
+    expires_at TIMESTAMPTZ,
+    last_used_at TIMESTAMPTZ,
+    revoked_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 
 CREATE UNIQUE INDEX api_keys_key_hash_key ON api_keys (key_hash);
 

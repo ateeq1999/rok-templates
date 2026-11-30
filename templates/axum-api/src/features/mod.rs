@@ -6,7 +6,9 @@
 //! `app/`.
 
 pub mod account;
+// rok:module api-keys
 pub mod api_keys;
+// rok:end-module
 pub mod auth;
 mod generated;
 pub mod jobs;

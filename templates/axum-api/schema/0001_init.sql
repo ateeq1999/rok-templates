@@ -1,10 +1,9 @@
 -- The schema of the target API (api-starter-axum's OpenAPI document), as
 -- far as generation covers it. `users` and `audit_log` have API features;
--- `media` and `api_keys` belong to the hand-written `media` and `api_keys`
--- features, so `rok-data-sqlc.toml` excludes them from the generated API.
+-- `media` belongs to the hand-written `media` feature, so `rok-data-sqlc.toml`
+-- excludes it from the generated API.
 
 CREATE TYPE role AS ENUM ('user', 'admin');
-CREATE TYPE api_key_scope AS ENUM ('read', 'write');
 
 -- Sets `updated_at` on every update.
 CREATE FUNCTION touch_updated_at() RETURNS trigger
@@ -84,18 +83,4 @@ CREATE TABLE media (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     completed_at TIMESTAMPTZ DEFAULT now(),
     expires_at TIMESTAMPTZ
-);
-
--- API keys: only a hash of the key is kept.
-CREATE TABLE api_keys (
-    id UUID PRIMARY KEY,
-    user_id UUID NOT NULL REFERENCES users (id),
-    name TEXT NOT NULL,
-    key_prefix TEXT NOT NULL,
-    key_hash TEXT NOT NULL,
-    scope api_key_scope NOT NULL DEFAULT 'read',
-    expires_at TIMESTAMPTZ,
-    last_used_at TIMESTAMPTZ,
-    revoked_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

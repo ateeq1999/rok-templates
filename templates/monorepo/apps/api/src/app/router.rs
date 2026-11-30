@@ -21,7 +21,10 @@ use super::middleware::{
 };
 use crate::error::AppError;
 use crate::features;
-use crate::features::{account, api_keys, auth, jobs, live, media, oidc, two_factor};
+use crate::features::{account, auth, jobs, live, media, oidc, two_factor};
+// rok:module api-keys
+use crate::features::api_keys;
+// rok:end-module
 use crate::openapi::document;
 use crate::shared::health;
 use crate::shared::shutdown::Draining;
@@ -60,7 +63,9 @@ pub fn router(state: AppState) -> Router {
     let hand_written: Router = Router::new()
         .merge(account::routes(&state.rate_limit))
         .merge(auth::routes(&state.rate_limit))
+        // rok:module api-keys
         .merge(api_keys::routes())
+        // rok:end-module
         .merge(jobs::routes())
         .merge(live::routes::<live::Subscriber>())
         .merge(two_factor::routes(&state.rate_limit))

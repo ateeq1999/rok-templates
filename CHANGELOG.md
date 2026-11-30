@@ -10,6 +10,21 @@ are this file's `## [X.Y.Z]` section.
 
 **Added**
 
+- Modules (starter-feedback ticket 04, workspace ADR 0033): the catalog
+  declares a Template's Modules (`catalog::modules`, `Template::modules`:
+  each one's files and wiring files per App, and the Modules it needs),
+  and `catalog::files_without(template, &["api-keys"])` gives the files a
+  project gets with Modules left out, beside `catalog::files`. It refuses
+  an unknown Module or one a kept Module needs (`WithoutError`), and
+  names the generated files to write again afterwards
+  (`Template::regenerated`: `rok gen`'s, the web App's route tree, the
+  migration snapshot). A Module's wiring lines sit between
+  `rok:module <name>` and `rok:end-module` in each file's comment syntax
+  (`module::leave_out`, `module::fences`). The first Module is the
+  monorepo's `api-keys`, across the API and web Apps; its table and
+  `api_key_scope` enum moved from `0001_init` to its own
+  `schema/0004_api_keys.sql` and migration in every API template. A new
+  gate builds the monorepo with every Module left out.
 - Signed webhooks (starter-feedback ticket 58): `SignedWebhook<V>`
   (`shared/auth.rs`, axum, actix and the monorepo's API) hands a handler
   a provider's callback, headers and raw body, once the `WebhookVerifier`

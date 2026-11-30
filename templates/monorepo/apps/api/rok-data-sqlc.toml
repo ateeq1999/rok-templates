@@ -41,13 +41,24 @@ prefix = "/api/v1"
 # The features are generated for axum: the routes are a `Router`'s and the
 # handlers take axum's extractors.
 framework = "axum"
-# `media` and `api_keys` are hand-written features (uploads, API keys);
+# `media` (uploads) and a Module's tables (API keys) are hand-written features;
 # `auth_tokens` and `totp_recovery_codes` belong to the account flows and
 # two-factor sign-in, `jobs` and `job_schedules` to the job queue.
 # `user_identities`, `oidc_requests` and `oidc_handoffs` belong to sign-in
 # with an OpenID provider (the `oidc` feature).
-exclude = ["media", "api_keys", "auth_tokens", "jobs", "job_schedules", "totp_recovery_codes",
-    "user_identities", "oidc_requests", "oidc_handoffs"]
+exclude = [
+    "media",
+    # rok:module api-keys
+    "api_keys",
+    # rok:end-module
+    "auth_tokens",
+    "jobs",
+    "job_schedules",
+    "totp_recovery_codes",
+    "user_identities",
+    "oidc_requests",
+    "oidc_handoffs",
+]
 
 [api.access]
 users = "admin"

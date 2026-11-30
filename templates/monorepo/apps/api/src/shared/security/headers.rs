@@ -41,7 +41,15 @@ pub fn security_headers(https: bool) -> Vec<(&'static str, String)> {
 pub const CORS_METHODS: &[&str] = &["GET", "POST", "PUT", "PATCH", "DELETE"];
 
 /// The request headers a cross-origin caller may send.
-pub const CORS_HEADERS: &[&str] = &["authorization", "content-type", "x-api-key"];
+pub const CORS_HEADERS: &[&str] = &[
+    // The session's bearer token.
+    "authorization",
+    "content-type",
+    // rok:module api-keys
+    // An API key, instead of a bearer token.
+    "x-api-key",
+    // rok:end-module
+];
 
 /// The response headers a cross-origin caller may read.
 pub const CORS_EXPOSED_HEADERS: &[&str] = &["x-request-id", "retry-after"];

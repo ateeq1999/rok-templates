@@ -75,9 +75,11 @@ const COVERED: &[(&str, &str)] = &[
     ("post", "/api/v1/auth/2fa/enable"),
     ("post", "/api/v1/auth/2fa/disable"),
     ("post", "/api/v1/auth/2fa/verify"),
+    // rok:module api-keys
     ("get", "/api/v1/api-keys"),
     ("post", "/api/v1/api-keys"),
     ("delete", "/api/v1/api-keys/{id}"),
+    // rok:end-module
     ("get", "/api/v1/media"),
     ("post", "/api/v1/media"),
     ("get", "/api/v1/media/{id}"),

@@ -21,8 +21,13 @@
 //! A Monorepo template's Apps are named after the project at scaffold
 //! time: [`names`] derives each name from the project and its org,
 //! [`rename`] says where in the template's files each one goes.
+//!
+//! A Template's Modules can be left out (workspace ADR 0033): the
+//! [`catalog`] declares them, and [`module`] reads the fences their wiring
+//! lines sit in.
 
 pub mod catalog;
+pub mod module;
 pub mod names;
 pub mod rename;
 
