@@ -32,9 +32,15 @@ fn template_dir() -> PathBuf {
 /// the api App: it builds in the gates' shared target directory, with
 /// [`cargo`]'s environment.
 pub(crate) fn rok_gen_shared(dir: &Path, args: &[&str]) -> Result<String> {
+    rok_gen_like(dir, args, &cargo(dir, &[]))
+}
+
+/// `rok gen` in `dir`, which must succeed, its build taking `cargo`'s
+/// environment (its target directory with it).
+pub(crate) fn rok_gen_like(dir: &Path, args: &[&str], cargo: &Command) -> Result<String> {
     let mut command = Command::new(crate::rok_data_bin()?);
     command.arg("gen").args(args).current_dir(dir);
-    for (key, value) in cargo(dir, &[]).get_envs() {
+    for (key, value) in cargo.get_envs() {
         if let Some(value) = value {
             command.env(key, value);
         }

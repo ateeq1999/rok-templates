@@ -25,6 +25,7 @@ mod dart_client;
 mod desktop_app;
 mod grpc_template;
 mod mobile_app;
+mod modules;
 mod monorepo_template;
 mod web_app;
 

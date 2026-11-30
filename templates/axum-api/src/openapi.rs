@@ -44,9 +44,11 @@ use crate::features::GeneratedApiDoc;
         crate::features::oidc::handlers::unlink_identity,
         crate::features::oidc::handlers::list_sign_in_providers,
         crate::features::oidc::handlers::exchange_handoff,
+        // rok:module api-keys
         crate::features::api_keys::handlers::list,
         crate::features::api_keys::handlers::create,
         crate::features::api_keys::handlers::revoke,
+        // rok:end-module
         crate::features::jobs::handlers::list,
         crate::features::jobs::handlers::retry,
         crate::features::jobs::handlers::cancel,
@@ -63,7 +65,13 @@ use crate::features::GeneratedApiDoc;
     ),
     // `OidcClient` is a query parameter's type, which no body names.
     components(schemas(crate::features::oidc::dto::OidcClient)),
-    tags((name = "auth"), (name = "api-keys"), (name = "jobs")),
+    tags(
+        (name = "auth"),
+        // rok:module api-keys
+        (name = "api-keys"),
+        // rok:end-module
+        (name = "jobs")
+    ),
 )]
 pub struct ApiDoc;
 

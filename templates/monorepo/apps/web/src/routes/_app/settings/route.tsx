@@ -14,7 +14,9 @@ export const Route = createFileRoute("/_app/settings")({
 const tabs = [
   { to: "/settings/account", label: "Account" },
   { to: "/settings/security", label: "Security" },
+  // rok:module api-keys
   { to: "/settings/api-keys", label: "API keys" },
+  // rok:end-module
   { to: "/settings/appearance", label: "Appearance" },
 ] as const
 

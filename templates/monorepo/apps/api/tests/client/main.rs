@@ -10,7 +10,9 @@ mod support;
 mod accounts;
 mod admin;
 mod files;
+// rok:module api-keys
 mod keys;
+// rok:end-module
 mod two_factor;
 
 use std::sync::Arc;

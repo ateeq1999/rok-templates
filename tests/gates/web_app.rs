@@ -27,7 +27,7 @@ use crate::monorepo_template::API_PACKAGE;
 
 /// The `bun` to run: the one on `PATH`, else the one bun's installer puts
 /// under `~/.bun/bin`; `None` when neither runs.
-fn bun() -> Option<PathBuf> {
+pub(crate) fn bun() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(|home| {
@@ -46,7 +46,7 @@ fn bun() -> Option<PathBuf> {
 /// `bun <args>` in `dir`, which must succeed. No Node flag is added: the
 /// App's `test` script turns Node's own Web Storage off itself, so the gate
 /// runs it as a developer does, on any Node.
-fn run(bun: &Path, dir: &Path, args: &[&str]) -> Result<()> {
+pub(crate) fn run(bun: &Path, dir: &Path, args: &[&str]) -> Result<()> {
     let output = Command::new(bun)
         .args(args)
         .current_dir(dir)

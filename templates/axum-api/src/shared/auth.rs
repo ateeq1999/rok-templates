@@ -12,6 +12,7 @@
 //! promotion or demotion applies on the next request; a caller who is not
 //! an admin is a `403` for `AdminUser`. Both answer through [`AppError`].
 //!
+// rok:module api-keys
 //! An API key stands in for the JWT: `Authorization: Bearer rok_…` (a key
 //! is told apart by its prefix) or `X-API-Key`. It is checked by
 //! [`api_key::authenticate`]: unknown, revoked or expired keys, and keys of
@@ -19,6 +20,7 @@
 //! that isn't safe, and any key on `/api/v1/auth` or `/api/v1/api-keys`, a
 //! `403`. [`AuthUser::credential`] says which one the caller sent.
 //!
+// rok:end-module
 //! Reading from the extensions, not the router's state, lets the same
 //! extractors serve the generated routes (stateless, `features::router`)
 //! and the hand-written ones (`Router<AppState>`).
@@ -34,7 +36,7 @@ use std::marker::PhantomData;
 use std::sync::Arc;
 
 use axum::body::Bytes;
-use axum::extract::{FromRef, FromRequest, FromRequestParts, OriginalUri, Request};
+use axum::extract::{FromRef, FromRequest, FromRequestParts, Request};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode, header};
 use sqlx::PgPool;
@@ -44,8 +46,10 @@ use crate::app::AppState;
 use crate::db::queries::session::{SessionStateRow, session_state};
 pub use crate::db::types::Role;
 use crate::error::AppError;
+// rok:module api-keys
 pub use crate::shared::security::api_key::Credential;
 use crate::shared::security::api_key::{self, Presented};
+// rok:end-module
 pub use crate::shared::security::guard::{Guard, require};
 pub use crate::shared::security::jwt::{Claims, JwtKeys};
 pub use crate::shared::security::webhook::{Delivery, WebhookSecret, WebhookVerifier};
@@ -60,8 +64,10 @@ pub struct AuthUser {
     pub id: Uuid,
     /// The account's role, from the database.
     pub role: Role,
+    // rok:module api-keys
     /// How the caller proved who they are: a session or an API key.
     pub credential: Credential,
+    // rok:end-module
 }
 
 /// A signed-in caller whose account has the `admin` role.
@@ -80,31 +86,32 @@ impl<S: Send + Sync> FromRequestParts<S> for AuthUser {
             .get::<PgPool>()
             .ok_or_else(|| wiring("the `PgPool`"))?
             .clone();
-        let user = match credentials(&parts.headers)? {
-            Presented::Session(token) => {
-                let keys = parts
-                    .extensions
-                    .get::<Arc<JwtKeys>>()
-                    .ok_or_else(|| wiring("`JwtKeys`"))?;
-                let claims = keys.decode(token)?;
-                let account = session_state(&pool, claims.sub.into()).await?;
-                admit(&claims, account)?
-            }
-            Presented::ApiKey(key) => {
-                // A nested router sees its own part of the path; the rules
-                // name whole paths.
-                let path = parts
-                    .extensions
-                    .get::<OriginalUri>()
-                    .map_or_else(|| parts.uri.path(), |original| original.path());
-                let owner = api_key::authenticate(&pool, key, parts.method.as_str(), path).await?;
-                AuthUser {
-                    id: owner.id,
-                    role: owner.role,
-                    credential: Credential::ApiKey(owner.scope),
-                }
-            }
-        };
+        // rok:module api-keys
+        if let Presented::ApiKey(key) = credentials(&parts.headers)? {
+            // A nested router sees its own part of the path; the rules
+            // name whole paths.
+            let path = parts
+                .extensions
+                .get::<axum::extract::OriginalUri>()
+                .map_or_else(|| parts.uri.path(), |original| original.path());
+            let owner = api_key::authenticate(&pool, key, parts.method.as_str(), path).await?;
+            let user = AuthUser {
+                id: owner.id,
+                role: owner.role,
+                credential: Credential::ApiKey(owner.scope),
+            };
+            telemetry::record_user(user.id);
+            return Ok(user);
+        }
+        // rok:end-module
+        let token = bearer(&parts.headers)?;
+        let keys = parts
+            .extensions
+            .get::<Arc<JwtKeys>>()
+            .ok_or_else(|| wiring("`JwtKeys`"))?;
+        let claims = keys.decode(token)?;
+        let account = session_state(&pool, claims.sub.into()).await?;
+        let user = admit(&claims, account)?;
         // The request's span names its caller from here on.
         telemetry::record_user(user.id);
         Ok(user)
@@ -230,6 +237,16 @@ where
     }
 }
 
+/// The bearer token of `headers`' `Authorization`; none is a `401`.
+fn bearer(headers: &HeaderMap) -> Result<&str, AppError> {
+    headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .ok_or_else(|| AppError::Unauthorized("a bearer token is required".to_owned()))
+}
+// rok:module api-keys
+
 /// The credential `headers` present: a bearer token, or an API key.
 fn credentials(headers: &HeaderMap) -> Result<Presented<'_>, AppError> {
     let value = |name| headers.get(name).and_then(|value| value.to_str().ok());
@@ -238,6 +255,7 @@ fn credentials(headers: &HeaderMap) -> Result<Presented<'_>, AppError> {
         value(api_key::HEADER),
     )
 }
+// rok:end-module
 
 /// The caller of a valid token, given its account's `state` (`None` for no
 /// live account).
@@ -250,7 +268,9 @@ fn admit(claims: &Claims, state: Option<SessionStateRow>) -> Result<AuthUser, Ap
     Ok(AuthUser {
         id: claims.sub,
         role: state.role,
+        // rok:module api-keys
         credential: Credential::Session,
+        // rok:end-module
     })
 }
 
@@ -284,7 +304,9 @@ mod tests {
             AuthUser {
                 id: claims.sub,
                 role: Role::Admin,
+                // rok:module api-keys
                 credential: Credential::Session,
+                // rok:end-module
             }
         );
         Ok(())

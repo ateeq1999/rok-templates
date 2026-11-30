@@ -97,12 +97,12 @@ pub struct UserFilter {
     pub audit_log_entry_by_target_user: Option<Box<AuditLogEntryFilter>>,
     /// Matches rows with at least one of their `media` (`media` rows) matching this filter.
     pub media: Option<Box<MediaFilter>>,
-    /// Matches rows with at least one of their `api_keys` (`api_keys` rows) matching this filter.
-    pub api_keys: Option<Box<ApiKeyFilter>>,
     /// Matches rows with at least one of their `auth_tokens` (`auth_tokens` rows) matching this filter.
     pub auth_tokens: Option<Box<AuthTokenFilter>>,
     /// Matches rows with at least one of their `totp_recovery_codes` (`totp_recovery_codes` rows) matching this filter.
     pub totp_recovery_codes: Option<Box<TotpRecoveryCodeFilter>>,
+    /// Matches rows with at least one of their `api_keys` (`api_keys` rows) matching this filter.
+    pub api_keys: Option<Box<ApiKeyFilter>>,
     /// Matches rows with at least one of their `user_identities` (`user_identities` rows) matching this filter.
     pub user_identities: Option<Box<UserIdentityFilter>>,
     /// Matches rows with at least one of their `oidc_requests` (`oidc_requests` rows) matching this filter.
@@ -224,12 +224,6 @@ impl UserFilter {
             filter.push_conditions(&alias, depth + 1, query)?;
             query.push(")");
         }
-        if let Some(filter) = self.api_keys {
-            let alias = open_exists("api_keys", depth, query)?;
-            correlate(&alias, "user_id", outer, "id", query);
-            filter.push_conditions(&alias, depth + 1, query)?;
-            query.push(")");
-        }
         if let Some(filter) = self.auth_tokens {
             let alias = open_exists("auth_tokens", depth, query)?;
             correlate(&alias, "user_id", outer, "id", query);
@@ -238,6 +232,12 @@ impl UserFilter {
         }
         if let Some(filter) = self.totp_recovery_codes {
             let alias = open_exists("totp_recovery_codes", depth, query)?;
+            correlate(&alias, "user_id", outer, "id", query);
+            filter.push_conditions(&alias, depth + 1, query)?;
+            query.push(")");
+        }
+        if let Some(filter) = self.api_keys {
+            let alias = open_exists("api_keys", depth, query)?;
             correlate(&alias, "user_id", outer, "id", query);
             filter.push_conditions(&alias, depth + 1, query)?;
             query.push(")");

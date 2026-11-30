@@ -206,6 +206,40 @@ exports nor writes.
 The web, desktop and mobile Apps have no generated code of their own, so
 `[apps]` does not list them; they change only through their Clients.
 
+## Modules
+
+A **Module** is a ready-made product surface of the template, its routes,
+data and screens across the Apps, that a project can leave out when it is
+made (workspace ADR 0033). The first is `api-keys`: the API's
+`features/api_keys/`, its key check (`shared/security/api_key.rs`), its
+schema file and migration (`0004_api_keys`), its tests, and the web App's
+API keys screen. Capabilities (mail, storage, jobs) are not Modules: they
+have no routes or screens and ship in every project.
+
+`rok init my-app --template monorepo --without api-keys` makes the project
+without it, from the rok release that reads Modules from this catalog. The
+rest compiles and passes its tests: outside a Module's own files, its lines
+sit only inside its fences, in each file's comment syntax:
+
+<!-- source: templates/monorepo/apps/api/src/app/router.rs -->
+```rust
+use crate::features::{account, auth, jobs, live, media, oidc, two_factor};
+// rok:module api-keys
+use crate::features::api_keys;
+// rok:end-module
+```
+
+Leaving the Module out drops its files and its fences; a project that keeps
+it keeps the fences, so a later command can still tell what belongs to it.
+A fence is not an Integration point (`rok:point`). The files a tool writes,
+the API document, the Clients and the web App's route tree, can't hold a
+fence: `init` writes them again after leaving a Module out.
+
+To change a Module, keep its code in its own files and its wiring inside
+its fences: `src/catalog.rs` declares each Module's files and wiring files,
+its tests check that every fence is declared, and the gates build the
+template with every Module kept and with every Module left out.
+
 ## What is hidden, and why
 
 The web and mobile Apps were imported from starters that called other

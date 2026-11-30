@@ -6,8 +6,16 @@
 //! init`) and the write policy — copy when absent, skip files the engine's
 //! generator marked `@generated` — stay the engine's
 //! (`rok-data-sqlc`'s `init`), so the marker rules stay with the engine.
+//!
+//! A template's [`modules`] can be left out (workspace ADR 0033):
+//! [`files_without`] is [`files`] without them, and names the generated
+//! files to write again afterwards.
+
+use std::borrow::Cow;
+use std::fmt;
 
 use crate::File;
+use crate::module::{FenceError, leave_out};
 
 /// One App of a Monorepo template: its name, and where its files sit
 /// under the template's directory.
@@ -34,7 +42,147 @@ pub struct Template {
     /// The template's Apps. A Monorepo template lists them; a single-app
     /// template is its one App's files and lists none.
     pub apps: &'static [App],
+    /// The template's Modules, which `init` may leave out (workspace ADR
+    /// 0033); none for a template without any.
+    pub modules: &'static [Module],
+    /// The files a tool writes from the others, which `init` regenerates
+    /// after it leaves a Module out, since they can't hold a fence.
+    pub regenerated: &'static [Regenerated],
 }
+
+/// A Module: a ready-made product surface of a Template (its routes, data
+/// and screens across the Apps) that `init` can leave out (workspace ADR
+/// 0033). Leaving it out drops its own files and its fences
+/// ([`crate::module`]) in its wiring files; nothing else refers to it.
+#[derive(Debug, Clone, Copy)]
+pub struct Module {
+    /// The name `--without` takes, such as `api-keys`.
+    pub name: &'static str,
+    /// What it is in each App it reaches.
+    pub apps: &'static [ModuleApp],
+    /// The Modules it needs: none of them can be left out while it is
+    /// kept.
+    pub needs: &'static [&'static str],
+}
+
+/// What one Module is in one App: its own files and the files holding its
+/// wiring, by their paths under the App's directory.
+#[derive(Debug, Clone, Copy)]
+pub struct ModuleApp {
+    /// The [`App`]'s name.
+    pub app: &'static str,
+    /// Its own files, dropped whole. A path ending in `/` is a directory.
+    pub files: &'static [&'static str],
+    /// Its wiring files: each holds the Module's `rok:module` fences.
+    pub wiring: &'static [&'static str],
+}
+
+/// Files a tool writes, which `init` writes again after leaving a Module
+/// out.
+#[derive(Debug, Clone, Copy)]
+pub struct Regenerated {
+    /// The files, by their path in the template; a path ending in `/` is
+    /// the generated files under a directory.
+    pub paths: &'static [&'static str],
+    /// What writes them.
+    pub by: Generator,
+}
+
+/// What writes a [`Regenerated`] set of files.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Generator {
+    /// `rok gen` from the project's root: the API App's data layer, the
+    /// API document it exports and the Clients emitted from it.
+    RokGen,
+    /// The router's `tsr generate` in the web App (its `bun run routes`):
+    /// the route tree.
+    RouteTree {
+        /// The App, by name.
+        app: &'static str,
+    },
+    /// The App's migration snapshot (`migrations/.rok-schema.json`): the
+    /// schema the migrations reach, which is the App's schema files, as
+    /// the template's migrations match them.
+    MigrationSnapshot {
+        /// The App, by name.
+        app: &'static str,
+    },
+}
+
+/// The monorepo template's Modules.
+const MONOREPO_MODULES: &[Module] = &[Module {
+    name: "api-keys",
+    apps: &[
+        ModuleApp {
+            app: "api",
+            files: &[
+                "src/features/api_keys/",
+                "src/shared/security/api_key.rs",
+                "src/db/api_keys/",
+                "src/db/queries/api_keys.rs",
+                "queries/api_keys.sql",
+                "schema/0004_api_keys.sql",
+                "migrations/0004_api_keys.up.sql",
+                "migrations/0004_api_keys.down.sql",
+                "tests/api_keys.rs",
+                "tests/client/keys.rs",
+            ],
+            wiring: &[
+                "AGENTS.md",
+                "README.md",
+                "queries/auth.sql",
+                "queries/session.sql",
+                "rok-data-sqlc.toml",
+                "src/app/router.rs",
+                "src/app/state.rs",
+                "src/features/auth/service.rs",
+                "src/features/mod.rs",
+                "src/openapi.rs",
+                "src/shared/auth.rs",
+                "src/shared/security/headers.rs",
+                "src/shared/security/mod.rs",
+                "tests/client/main.rs",
+                "tests/contract.rs",
+                "tests/password.rs",
+            ],
+        },
+        ModuleApp {
+            app: "web",
+            files: &[
+                "src/features/api-keys/",
+                "src/routes/_app/settings/api-keys.tsx",
+            ],
+            wiring: &[
+                "src/lib/__tests__/client.test.ts",
+                "src/routes/_app/settings/route.tsx",
+            ],
+        },
+    ],
+    needs: &[],
+}];
+
+/// The monorepo template's generated files.
+const MONOREPO_REGENERATED: &[Regenerated] = &[
+    Regenerated {
+        paths: &[
+            "apps/api/src/db/",
+            "apps/api/openapi.json",
+            "clients/ts/",
+            "clients/dart/",
+            "clients/rust/",
+        ],
+        by: Generator::RokGen,
+    },
+    Regenerated {
+        paths: &["apps/web/src/routeTree.gen.ts"],
+        by: Generator::RouteTree { app: "web" },
+    },
+    Regenerated {
+        paths: &["apps/api/migrations/.rok-schema.json"],
+        by: Generator::MigrationSnapshot { app: "api" },
+    },
+];
 
 /// The Apps of the monorepo template.
 const MONOREPO_APPS: &[App] = &[
@@ -64,21 +212,29 @@ pub const TEMPLATES: &[Template] = &[
         name: "actix",
         dir: "actix-api",
         apps: &[],
+        modules: &[],
+        regenerated: &[],
     },
     Template {
         name: "axum",
         dir: "axum-api",
         apps: &[],
+        modules: &[],
+        regenerated: &[],
     },
     Template {
         name: "grpc",
         dir: "grpc-api",
         apps: &[],
+        modules: &[],
+        regenerated: &[],
     },
     Template {
         name: "monorepo",
         dir: "monorepo",
         apps: MONOREPO_APPS,
+        modules: MONOREPO_MODULES,
+        regenerated: MONOREPO_REGENERATED,
     },
 ];
 
@@ -108,6 +264,242 @@ pub fn files(name: &str) -> Option<&'static [File]> {
 #[must_use]
 pub fn apps(name: &str) -> &'static [App] {
     template(name).map_or(&[], |template| template.apps)
+}
+
+/// The Modules of the template `name`: none for a template without any,
+/// or for no such template.
+#[must_use]
+pub fn modules(name: &str) -> &'static [Module] {
+    template(name).map_or(&[], |template| template.modules)
+}
+
+/// One of the files [`files_without`] gives a project: a template file as
+/// embedded, or its text without the left-out Modules' fences.
+#[derive(Debug, Clone)]
+pub struct TemplateFile {
+    /// Its path in the template, with `/` ([`destination`] maps it).
+    pub path: &'static str,
+    /// Its contents.
+    pub bytes: Cow<'static, [u8]>,
+}
+
+/// What a project gets from a template with some Modules left out.
+#[derive(Debug, Clone)]
+pub struct FilesWithout {
+    /// The files, sorted by path as [`files`] sorts them.
+    pub files: Vec<TemplateFile>,
+    /// The generated files to write again once `files` are written; none
+    /// when no Module is left out.
+    pub regenerate: &'static [Regenerated],
+}
+
+/// Why [`files_without`] refused.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WithoutError {
+    /// The catalog names no such template.
+    UnknownTemplate {
+        /// The name asked for.
+        template: String,
+    },
+    /// The template has no Modules of these names.
+    UnknownModules {
+        /// The template.
+        template: &'static str,
+        /// The names it has no Module of, in the order asked.
+        unknown: Vec<String>,
+        /// The Modules it has.
+        known: Vec<&'static str>,
+    },
+    /// A Module left out is one a kept Module needs.
+    Needed {
+        /// The Module left out.
+        module: &'static str,
+        /// The kept Module that needs it.
+        needed_by: &'static str,
+    },
+    /// A template file's fences can't be read: a template bug the
+    /// catalog's tests catch.
+    Fence {
+        /// The file, by its path in the template.
+        path: &'static str,
+        /// What is wrong with its fences.
+        error: FenceError,
+    },
+}
+
+/// `names` as `` `a`, `b` ``.
+fn quoted<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
+    names
+        .into_iter()
+        .map(|name| format!("`{name}`"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+impl fmt::Display for WithoutError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnknownTemplate { template } => write!(f, "no template is named `{template}`"),
+            Self::UnknownModules {
+                template,
+                unknown,
+                known,
+            } => {
+                let module = if unknown.len() == 1 {
+                    "Module"
+                } else {
+                    "Modules"
+                };
+                write!(
+                    f,
+                    "the `{template}` template has no {module} {}",
+                    quoted(unknown.iter().map(String::as_str))
+                )?;
+                if known.is_empty() {
+                    write!(f, "; it has no Modules")
+                } else {
+                    write!(f, "; its Modules are {}", quoted(known.iter().copied()))
+                }
+            }
+            Self::Needed { module, needed_by } => write!(
+                f,
+                "`{module}` can't be left out: `{needed_by}` needs it \
+                 (leave out `{needed_by}` too, or keep `{module}`)"
+            ),
+            Self::Fence { path, error } => write!(f, "{path}: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for WithoutError {}
+
+/// Checks that `left_out` names Modules of `modules`, and that none is one
+/// a kept Module needs.
+fn check_left_out(
+    template: &'static str,
+    modules: &'static [Module],
+    left_out: &[&str],
+) -> Result<(), WithoutError> {
+    let unknown: Vec<String> = left_out
+        .iter()
+        .filter(|name| !modules.iter().any(|module| module.name == **name))
+        .map(|name| (*name).to_owned())
+        .collect();
+    if !unknown.is_empty() {
+        return Err(WithoutError::UnknownModules {
+            template,
+            unknown,
+            known: modules.iter().map(|module| module.name).collect(),
+        });
+    }
+    for kept in modules
+        .iter()
+        .filter(|module| !left_out.contains(&module.name))
+    {
+        if let Some(needed) = kept.needs.iter().find(|need| left_out.contains(need)) {
+            let module = modules
+                .iter()
+                .find(|module| module.name == *needed)
+                .map_or(*needed, |module| module.name);
+            return Err(WithoutError::Needed {
+                module,
+                needed_by: kept.name,
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Whether the template path `path` is `entry`: that path, or, when
+/// `entry` ends in `/`, under that directory.
+fn covers(entry: &str, path: &str) -> bool {
+    if entry.ends_with('/') {
+        path.starts_with(entry)
+    } else {
+        path == entry
+    }
+}
+
+/// The template paths of `module`'s entries `pick` names (its own files
+/// or its wiring files), each under its App's directory.
+fn module_paths(
+    template: &Template,
+    module: &Module,
+    pick: fn(&ModuleApp) -> &'static [&'static str],
+) -> Vec<String> {
+    module
+        .apps
+        .iter()
+        .flat_map(|part| {
+            let dir = template
+                .apps
+                .iter()
+                .find(|app| app.name == part.app)
+                .map_or("", |app| app.dir);
+            pick(part).iter().map(move |path| {
+                if dir.is_empty() {
+                    (*path).to_owned()
+                } else {
+                    format!("{dir}/{path}")
+                }
+            })
+        })
+        .collect()
+}
+
+/// The files of the template `name` with the Modules `left_out` left out
+/// (workspace ADR 0033): their own files dropped, and their fences
+/// dropped from the files that wire them. Every other file is as [`files`]
+/// gives it, the kept Modules' fences included. Write the files, then
+/// regenerate [`FilesWithout::regenerate`]. With nothing left out, the
+/// files are [`files`]'s and nothing is regenerated.
+///
+/// # Errors
+///
+/// No template `name`, a name in `left_out` that is none of its
+/// [`modules`], or a Module left out that a kept one needs.
+pub fn files_without(name: &str, left_out: &[&str]) -> Result<FilesWithout, WithoutError> {
+    let template = template(name).ok_or_else(|| WithoutError::UnknownTemplate {
+        template: name.to_owned(),
+    })?;
+    check_left_out(template.name, template.modules, left_out)?;
+    let embedded = crate::find(template.dir).map_or(&[][..], |embedded| embedded.files);
+    let own: Vec<String> = template
+        .modules
+        .iter()
+        .filter(|module| left_out.contains(&module.name))
+        .flat_map(|module| module_paths(template, module, |part| part.files))
+        .collect();
+    let mut files = Vec::with_capacity(embedded.len());
+    for file in embedded {
+        if own.iter().any(|entry| covers(entry, file.path)) {
+            continue;
+        }
+        let bytes = match std::str::from_utf8(file.bytes) {
+            Ok(text) if !left_out.is_empty() => {
+                match leave_out(text, left_out).map_err(|error| WithoutError::Fence {
+                    path: file.path,
+                    error,
+                })? {
+                    Cow::Borrowed(_) => Cow::Borrowed(file.bytes),
+                    Cow::Owned(text) => Cow::Owned(text.into_bytes()),
+                }
+            }
+            _ => Cow::Borrowed(file.bytes),
+        };
+        files.push(TemplateFile {
+            path: file.path,
+            bytes,
+        });
+    }
+    Ok(FilesWithout {
+        files,
+        regenerate: if left_out.is_empty() {
+            &[]
+        } else {
+            template.regenerated
+        },
+    })
 }
 
 /// The suffix [`destination`] strips.
@@ -455,5 +847,266 @@ mod tests {
         let grpc = template("grpc").unwrap_or_else(|| panic!("the catalog names no `grpc`"));
         assert_eq!(grpc.dir, "grpc-api");
         assert!(apps("grpc").is_empty(), "the grpc template is a single app");
+    }
+
+    /// Every Module's name, by template, with every one of its Modules.
+    fn every_module(name: &str) -> Vec<&'static str> {
+        modules(name).iter().map(|module| module.name).collect()
+    }
+
+    /// The text of a UTF-8 template file.
+    fn text(file: &File) -> Option<&'static str> {
+        std::str::from_utf8(file.bytes).ok()
+    }
+
+    #[test]
+    fn the_monorepo_declares_api_keys_across_the_api_and_web_apps() {
+        let module = modules("monorepo")
+            .iter()
+            .find(|module| module.name == "api-keys")
+            .unwrap_or_else(|| panic!("the monorepo has no `api-keys` Module"));
+        let reached: Vec<&str> = module.apps.iter().map(|part| part.app).collect();
+        assert_eq!(reached, ["api", "web"]);
+        assert!(modules("axum").is_empty() && modules("nope").is_empty());
+    }
+
+    /// A Module's own files and wiring files are files of its Template, in
+    /// Apps the Template has; the Modules it needs are its Template's.
+    #[test]
+    fn every_module_names_files_its_template_has() {
+        for template in TEMPLATES {
+            let files = files(template.name).unwrap_or_default();
+            for module in template.modules {
+                for part in module.apps {
+                    assert!(
+                        template.apps.iter().any(|app| app.name == part.app),
+                        "`{}` names no App `{}` of `{}`",
+                        module.name,
+                        part.app,
+                        template.name
+                    );
+                }
+                for entry in module_paths(template, module, |part| part.files)
+                    .iter()
+                    .chain(&module_paths(template, module, |part| part.wiring))
+                {
+                    assert!(
+                        files.iter().any(|file| covers(entry, file.path)),
+                        "`{}`'s `{entry}` is no file of `{}`",
+                        module.name,
+                        template.name
+                    );
+                }
+                for need in module.needs {
+                    assert!(
+                        every_module(template.name).contains(need),
+                        "`{}` needs `{need}`, no Module of `{}`",
+                        module.name,
+                        template.name
+                    );
+                }
+            }
+        }
+    }
+
+    /// Every fence in a template's files reads, and a Template with
+    /// Modules fences only its Modules, in exactly the wiring files the
+    /// catalog names for each: a fence the catalog doesn't know would stay
+    /// when its Module is left out, and a listed file with no fence is a
+    /// stale entry. (The single-app templates share some of the monorepo
+    /// API App's files, fences and all; their fences are inert until they
+    /// declare the Module.)
+    #[test]
+    fn a_modules_wiring_files_are_the_files_holding_its_fences() {
+        for template in TEMPLATES {
+            let files = files(template.name).unwrap_or_default();
+            let mut fenced: std::collections::BTreeMap<&str, Vec<&str>> =
+                std::collections::BTreeMap::new();
+            for file in files {
+                let Some(text) = text(file) else { continue };
+                let found = crate::module::fences(text)
+                    .unwrap_or_else(|error| panic!("{}/{}: {error}", template.dir, file.path));
+                for fence in found {
+                    let module = template
+                        .modules
+                        .iter()
+                        .find(|module| module.name == fence.module);
+                    if template.modules.is_empty() {
+                        continue;
+                    }
+                    let module = module.unwrap_or_else(|| {
+                        panic!(
+                            "{}/{} fences `{}`, no Module of `{}`",
+                            template.dir, file.path, fence.module, template.name
+                        )
+                    });
+                    let paths = fenced.entry(module.name).or_default();
+                    if !paths.contains(&file.path) {
+                        paths.push(file.path);
+                    }
+                }
+            }
+            for module in template.modules {
+                let mut wiring = module_paths(template, module, |part| part.wiring);
+                wiring.sort();
+                let mut found: Vec<String> = fenced
+                    .get(module.name)
+                    .map(|paths| paths.iter().map(|path| (*path).to_owned()).collect())
+                    .unwrap_or_default();
+                found.sort();
+                assert_eq!(
+                    found, wiring,
+                    "`{}`'s fences are not in exactly its wiring files",
+                    module.name
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn nothing_left_out_is_the_templates_files() {
+        for name in names() {
+            let without =
+                files_without(name, &[]).unwrap_or_else(|error| panic!("`{name}`: {error}"));
+            let all = files(name).unwrap_or_default();
+            assert_eq!(without.files.len(), all.len(), "`{name}`");
+            for (kept, file) in without.files.iter().zip(all) {
+                assert_eq!(kept.path, file.path);
+                assert!(matches!(kept.bytes, Cow::Borrowed(bytes) if bytes == file.bytes));
+            }
+            assert!(without.regenerate.is_empty(), "`{name}` regenerates");
+        }
+    }
+
+    /// The code names of `api-keys`, as its own files spell them in each
+    /// language.
+    const API_KEYS_NAMES: &[&str] = &["api_key", "ApiKey", "api-keys", "apiKeys", "x-api-key"];
+
+    /// With `api-keys` left out, its own files are gone, its fences with
+    /// them, and no file but a regenerated one still names its code.
+    #[test]
+    fn leaving_api_keys_out_drops_its_files_fences_and_every_reference() {
+        let without = files_without("monorepo", &["api-keys"])
+            .unwrap_or_else(|error| panic!("leaving `api-keys` out: {error}"));
+        let paths: Vec<&str> = without.files.iter().map(|file| file.path).collect();
+        for gone in [
+            "apps/api/src/features/api_keys/service.rs",
+            "apps/api/src/shared/security/api_key.rs",
+            "apps/api/schema/0004_api_keys.sql",
+            "apps/api/migrations/0004_api_keys.up.sql",
+            "apps/web/src/features/api-keys/queries.ts",
+            "apps/web/src/routes/_app/settings/api-keys.tsx",
+        ] {
+            assert!(!paths.contains(&gone), "`{gone}` is kept");
+        }
+        assert!(paths.contains(&"apps/api/src/app/router.rs"));
+        let regenerated: Vec<&str> = without
+            .regenerate
+            .iter()
+            .flat_map(|set| set.paths.iter().copied())
+            .collect();
+        assert!(regenerated.contains(&"apps/web/src/routeTree.gen.ts"));
+        for file in &without.files {
+            let Ok(text) = std::str::from_utf8(&file.bytes) else {
+                continue;
+            };
+            assert_eq!(
+                crate::module::fences(text).map(|fences| fences.len()),
+                Ok(0),
+                "`{}` keeps a fence",
+                file.path
+            );
+            // A formatter would rewrite a gap left where a fence was.
+            if matches!(file.bytes, Cow::Owned(_)) {
+                assert!(
+                    !text.contains("\n\n\n") && !text.ends_with("\n\n"),
+                    "`{}` keeps a blank line too many where a fence was",
+                    file.path
+                );
+            }
+            // The Apps `api-keys` reaches; elsewhere `api_key` is someone
+            // else's (Firebase's configuration, say).
+            let reached = ["apps/api/", "apps/web/"]
+                .iter()
+                .any(|dir| file.path.starts_with(dir));
+            if !reached
+                || regenerated.iter().any(|entry| covers(entry, file.path))
+                // The target document the contract test compares against:
+                // an API the template's grows from, not this project's.
+                || file.path == "apps/api/tests/spec/openapi.json"
+            {
+                continue;
+            }
+            for name in API_KEYS_NAMES {
+                assert!(
+                    !text.contains(name),
+                    "`{}` still names `{name}`, outside a fence",
+                    file.path
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_unknown_module_is_refused_naming_it_and_the_known_ones() {
+        let error = files_without("monorepo", &["api-keys", "nope", "gone"])
+            .expect_err("unknown Modules are refused");
+        assert_eq!(
+            error,
+            WithoutError::UnknownModules {
+                template: "monorepo",
+                unknown: vec!["nope".to_owned(), "gone".to_owned()],
+                known: vec!["api-keys"],
+            }
+        );
+        assert_eq!(
+            error.to_string(),
+            "the `monorepo` template has no Modules `nope`, `gone`; its Modules are `api-keys`"
+        );
+        assert_eq!(
+            files_without("axum", &["api-keys"])
+                .expect_err("axum has no Modules")
+                .to_string(),
+            "the `axum` template has no Module `api-keys`; it has no Modules"
+        );
+        assert!(matches!(
+            files_without("nope", &[]),
+            Err(WithoutError::UnknownTemplate { .. })
+        ));
+    }
+
+    #[test]
+    fn a_module_a_kept_one_needs_is_refused_naming_both() {
+        const MODULES: &[Module] = &[
+            Module {
+                name: "media",
+                apps: &[],
+                needs: &[],
+            },
+            Module {
+                name: "audit-log",
+                apps: &[],
+                needs: &["media"],
+            },
+        ];
+        let error =
+            check_left_out("monorepo", MODULES, &["media"]).expect_err("`audit-log` needs `media`");
+        assert_eq!(
+            error,
+            WithoutError::Needed {
+                module: "media",
+                needed_by: "audit-log",
+            }
+        );
+        assert_eq!(
+            error.to_string(),
+            "`media` can't be left out: `audit-log` needs it \
+             (leave out `audit-log` too, or keep `media`)"
+        );
+        assert_eq!(
+            check_left_out("monorepo", MODULES, &["media", "audit-log"]),
+            Ok(())
+        );
+        assert_eq!(check_left_out("monorepo", MODULES, &["audit-log"]), Ok(()));
     }
 }
