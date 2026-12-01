@@ -248,7 +248,7 @@ fn the_grpc_template_shares_the_axum_templates_files() -> Result<()> {
     Ok(())
 }
 
-/// The axum template's files the monorepo's api App holds its own way,
+/// A framework template's files the monorepo's api App holds its own way,
 /// because the monorepo builds and checks it from the project root:
 /// GitHub runs workflows from the root's `.github/workflows` only (the
 /// App's is the root's `api.yml`), and the image builds from the root,
@@ -265,34 +265,32 @@ const BUILT_FROM_THE_ROOT: &[&str] = &[
     "rust-toolchain.toml",
 ];
 
-/// The monorepo's api App is the axum template file for file (workspace
-/// ADR 0027): every file of `templates/axum-api` but its manifest and lock
-/// file (the monorepo's root holds the lock file, and init renames the
-/// App's package) has the same copy under `templates/monorepo/apps/api`,
-/// which adds only its own files (the contract's export and the tests
-/// that drive the API through the Rust client). [`BUILT_FROM_THE_ROOT`]
-/// are the axum template's files the App holds its own way.
+/// The monorepo's api App is drawn from its framework's single-app
+/// template (workspace ADR 0027, starter-feedback ticket 02): the catalog
+/// lays that template's files under `apps/api/`, so
+/// `templates/monorepo/apps/api` holds only what the Monorepo adds (the
+/// contract's export and the tests that drive the API through the Rust
+/// client) and the [`BUILT_FROM_THE_ROOT`] files it holds its own way. A
+/// file of a single-app template's anywhere else in it is a copy kept
+/// twice, which this test refuses.
 #[test]
-fn the_monorepo_api_app_is_the_axum_template() -> Result<()> {
-    let (axum, api) = (
-        templates().join("axum-api"),
-        templates().join("monorepo/apps/api"),
-    );
-    let paths: Vec<String> = files_under(&axum, "")?
-        .into_keys()
-        .filter(|path| {
-            !path.starts_with("target/")
-                && path != "Cargo.lock"
-                && path != "Cargo.toml.template"
-                && !BUILT_FROM_THE_ROOT.contains(&path.as_str())
-        })
-        .collect();
-    let found = drift(&axum, &api, &paths)?;
-    assert!(
-        found.is_empty(),
-        "the monorepo's apps/api drifted from the axum template (make both copies the same):\n  {}",
-        found.join("\n  ")
-    );
+fn the_monorepo_api_app_keeps_no_copy_of_a_framework_template() -> Result<()> {
+    let api = templates().join("monorepo/apps/api");
+    let own = files_under(&api, "")?;
+    for framework in ["axum-api", "actix-api"] {
+        let template = files_under(&templates().join(framework), "")?;
+        let copies: Vec<&String> = own
+            .keys()
+            .filter(|path| {
+                template.contains_key(*path) && !BUILT_FROM_THE_ROOT.contains(&path.as_str())
+            })
+            .collect();
+        assert!(
+            copies.is_empty(),
+            "templates/monorepo/apps/api copies `{framework}`'s files (the catalog draws them \
+             from it; delete the copies):\n  {copies:?}"
+        );
+    }
     Ok(())
 }
 

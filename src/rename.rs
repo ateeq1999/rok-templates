@@ -83,7 +83,10 @@ impl Renames {
             // api: the package, wherever it is named — its manifest, the
             // root `Cargo.lock`, `cargo run -p` in the docs, `rok.toml`'s
             // export, and the document's title (`CARGO_PKG_NAME`).
+            // Each framework's template names it its own way (`axum-api`,
+            // `actix-api`); a project holds one framework's.
             rule(Scope::All, "axum-api", names.api_package()),
+            rule(Scope::All, "actix-api", names.api_package()),
             // desktop: the package, in its manifest, the lock and the docs.
             rule(
                 Scope::Files(&["apps/desktop/Cargo.toml.template", "Cargo.lock"]),
@@ -205,6 +208,20 @@ impl Renames {
 /// longer name.
 fn is_identifier_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_' || c == '-'
+}
+
+/// `text` with each whole identifier `from` of `pairs` replaced by its
+/// `to`, in one pass, as [`Renames`] renames.
+pub(crate) fn rename_identifiers(text: &str, pairs: &[(&'static str, &str)]) -> String {
+    let rules: Vec<Rule> = pairs
+        .iter()
+        .map(|(from, to)| Rule {
+            scope: Scope::All,
+            from,
+            to: (*to).to_owned(),
+        })
+        .collect();
+    replace_identifiers(text, &rules.iter().collect::<Vec<_>>())
 }
 
 /// `text` with every whole-identifier match of a rule replaced, in one

@@ -27,6 +27,7 @@
 //! lines sit in.
 
 pub mod catalog;
+mod compose;
 pub mod module;
 pub mod names;
 pub mod rename;

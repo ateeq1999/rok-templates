@@ -141,7 +141,18 @@ fn axum_template_readme_lists_its_manifest() -> Result<()> {
 
 /// `cargo <args>` in `dir`, which must succeed without a warning.
 fn cargo_clean(dir: &Path, args: &[&str], database: Option<&str>) -> Result<()> {
-    let mut command = cargo(dir, args);
+    clean(cargo(dir, args), args, database)
+}
+
+/// [`cargo_clean`], building in the target directory `name` of its own: a
+/// recipe edits the template's sources, which the other gates build under
+/// the same package name ([`common::cargo_in`]).
+fn cargo_clean_in(name: &str, dir: &Path, args: &[&str], database: Option<&str>) -> Result<()> {
+    clean(common::cargo_in(name, dir, args), args, database)
+}
+
+/// Runs `command` (`cargo <args>`), which must succeed without a warning.
+fn clean(mut command: std::process::Command, args: &[&str], database: Option<&str>) -> Result<()> {
     match database {
         Some(url) => command.env("DATABASE_URL", url),
         None => command.env_remove("DATABASE_URL"),
@@ -242,13 +253,15 @@ fn axum_template_guards_recipe_compiles_and_holds() -> Result<()> {
     )?;
     rok_data_sqlc(dir, &["g"])?;
     rok_data_sqlc(dir, &["check-arch"])?;
-    cargo_clean(
+    cargo_clean_in(
+        "axum-guards",
         dir,
         &["clippy", "--quiet", "--all-targets", "--", "-D", "warnings"],
         None,
     )?;
     let database = std::env::var("ROK_DATA_SQLC_TEST_DATABASE_URL").ok();
-    cargo_clean(
+    cargo_clean_in(
+        "axum-guards",
         dir,
         &["test", "--quiet", "--test", "guards_recipe"],
         database.as_deref(),
@@ -334,13 +347,19 @@ fn axum_template_provider_recipe_compiles_and_holds() -> Result<()> {
     text.push_str(&include_str!("provider/state.rs").replace("\r\n", "\n"));
     std::fs::write(&state, text)?;
     rok_data_sqlc(dir, &["check-arch"])?;
-    cargo_clean(dir, &["fmt", "--check"], None)?;
-    cargo_clean(
+    cargo_clean_in("axum-provider", dir, &["fmt", "--check"], None)?;
+    cargo_clean_in(
+        "axum-provider",
         dir,
         &["clippy", "--quiet", "--all-targets", "--", "-D", "warnings"],
         None,
     )?;
-    cargo_clean(dir, &["test", "--quiet", "--test", "payments_recipe"], None)
+    cargo_clean_in(
+        "axum-provider",
+        dir,
+        &["test", "--quiet", "--test", "payments_recipe"],
+        None,
+    )
 }
 
 /// Replaces `from` with `to` in the project file `path`, which must hold it.

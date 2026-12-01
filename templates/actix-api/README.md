@@ -326,10 +326,12 @@ documents each one, the settings, sending real mail and adding a flow
   (`{"token", "new_password"}`) sets the new password and lifts any lock. A
   signed-in user changes theirs with `POST /api/v1/auth/password/change`
   (`{"current_password", "new_password"}`) and gets a notice by mail. Both
-  sign every older session out. A reset also revokes every API key and any
-  pending two-factor sign-in (it recovers an account someone else may have
-  had); a change keeps the keys. `BREACH_CHECK=true` refuses passwords Have
-  I Been Pwned knows.
+  sign every older session out. A reset also spends any pending two-factor
+  sign-in (it recovers an account someone else may have had).
+  <!-- rok:module api-keys -->
+  A reset revokes every API key too; a change keeps the keys.
+  <!-- rok:end-module -->
+  `BREACH_CHECK=true` refuses passwords Have I Been Pwned knows.
 - **Email change.** `POST /api/v1/auth/email/change`
   (`{"current_password", "new_email"}`, `202`) mails a notice to the old
   address and, when the new one is free, a link to it;
@@ -349,6 +351,7 @@ documents each one, the settings, sending real mail and adding a flow
   response answers `avatar_url`, `/api/v1/avatars/<file>` or `null`,
   which anyone may fetch, cacheable for good (a new photo gets a new
   name).
+<!-- rok:module api-keys -->
 - **API keys.** `src/features/api_keys/`: `POST /api/v1/api-keys`
   (`{"name", "scope"?, "expires_in_days"?}`) answers a `rok_…` key once
   (only its prefix and SHA-256 are stored); `GET` lists the caller's
@@ -358,6 +361,7 @@ documents each one, the settings, sending real mail and adding a flow
   key only for `GET`, `HEAD` and `OPTIONS`. A key acts with its owner's
   role, an admin's included. At most 25 active keys (`409 conflict` past
   it); `expires_in_days` is 1 to 365.
+<!-- rok:end-module -->
 
 Every `/auth` route is limited to `AUTH_RATE_LIMIT` requests a minute per
 IP (`429` past it). A flow refusing a well-formed request answers `400`
@@ -627,7 +631,8 @@ needs no database. The lints in `Cargo.toml` deny `unwrap`, `expect`,
   `src/shared/security/`, `src/shared/mail/`, `src/shared/storage/`,
   `src/shared/thumbnail.rs`, `src/shared/oidc/`,
   `src/features/mod.rs`, the hand-written
-  `src/features/{account,api_keys,auth,jobs,media,oidc,two_factor}/`,
+  `src/features/{account,auth,jobs,media,oidc,two_factor}/` and each
+  Module's (API keys),
   each feature's `service.rs` (business rules go there), `tests/`, and this README.
 - **Generated**: `migrations/` is the history — `rok gen --migration` (the
   workspace CLI) stages its pairs and refreshes `.rok-schema.json`; never
@@ -664,8 +669,8 @@ features follow.
   (`AuditLogEntryResponse`), served at `/audit-log`, read-only.
 - `[api.search]` and `[api.sort]` give the users list its `q` and
   `UserSort` (`created_at`, `email`).
-- `api_keys` is in the schema for a feature to come, `media` serves the
-  hand-written `media` feature, and
+- `media` serves the hand-written `media` feature, a Module's tables (API
+  keys) its own hand-written feature, and
   `auth_tokens` (single-use tokens), `totp_recovery_codes` (two-factor's
   recovery codes) for the account flows, and `jobs` (the job queue);
   none has a generated API (`[api] exclude`). `[api] include` is the

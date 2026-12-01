@@ -65,7 +65,7 @@ App and the Rust Client among them.
 
 | App | What it is | Run it | Its checks |
 | --- | --- | --- | --- |
-| `apps/api` | The `axum` template file for file (`tests/template_drift.rs` checks it), plus the contract's export (`examples/openapi.rs`) and the tests that drive it through `clients/rust` (`tests/client/`). Every other page of this guide is about it. | `cargo run` (or `bun run dev:api`) from the root | `cargo test -p my-shop-api` (with `DATABASE_URL`, exported or in `apps/api/.env`; without it the database tests print a note and pass, except in CI, where they fail) |
+| `apps/api` | Its framework's single-app template file for file (`axum`'s by default, `actix`'s for `-w actix_web`: the catalog draws it from that template, so nothing is kept twice), plus the contract's export (`examples/openapi.rs`) and the tests that drive it through `clients/rust` (`tests/client/`). Every other page of this guide is about it. | `cargo run` (or `bun run dev:api`) from the root | `cargo test -p my-shop-api` (with `DATABASE_URL`, exported or in `apps/api/.env`; without it the database tests print a note and pass, except in CI, where they fail) |
 | `apps/web` | TanStack Start (React, TypeScript, shadcn/ui), on `clients/ts`. | `bun install --frozen-lockfile` in `apps/web`, then `bun run dev:web` from the root (or `bun run dev` in `apps/web`) | `bun run typecheck`, `bun run test` (`bun run test:web` from the root) |
 | `apps/desktop` | rok-ui's bloc-http starter on GPUI, imported at rok-ui 0.9.1, its data layer on `clients/rust`. | `cargo run -p my-shop-desktop` from the root | `cargo test -p my-shop-desktop` |
 | `apps/mobile` | Flutter (`flutter_bloc`, `go_router`) for iOS and Android, on `clients/dart`. | `flutter pub get`, then `flutter run` in `apps/mobile` | `flutter analyze`, `flutter test` |
@@ -221,7 +221,7 @@ without it, from the rok release that reads Modules from this catalog. The
 rest compiles and passes its tests: outside a Module's own files, its lines
 sit only inside its fences, in each file's comment syntax:
 
-<!-- source: templates/monorepo/apps/api/src/app/router.rs -->
+<!-- source: templates/axum-api/src/app/router.rs -->
 ```rust
 use crate::features::{account, auth, jobs, live, media, oidc, two_factor};
 // rok:module api-keys
@@ -236,8 +236,9 @@ the API document, the Clients and the web App's route tree, can't hold a
 fence: `init` writes them again after leaving a Module out.
 
 To change a Module, keep its code in its own files and its wiring inside
-its fences: `src/catalog.rs` declares each Module's files and wiring files,
-its tests check that every fence is declared, and the gates build the
+its fences: `src/catalog.rs` declares each Module's own files, the fences
+say where its wiring is, its tests check that every fence names a
+Module, whatever the framework, and the gates build the
 template with every Module kept and with every Module left out.
 
 ## What is hidden, and why

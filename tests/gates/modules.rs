@@ -27,7 +27,7 @@ use anyhow::{Context, Result, ensure};
 use rok_templates::catalog::{self, Generator, destination};
 use rok_templates::module::leave_out;
 
-use crate::common::{self, cargo};
+use crate::common;
 use crate::monorepo_template::{self, API_PACKAGE, Scaffold, rok_gen_like};
 use crate::rok_data_sqlc;
 use crate::web_app;
@@ -122,27 +122,13 @@ fn without_every_module() -> Result<(Scaffold, Vec<PathBuf>)> {
     let root = project.path();
     let rewired = leave_out_of(root, &every_module())?;
     common::rok_data_patch_shim(root)?;
-    rok_gen_like(root, &[], &cargo_without(root, &[]))?;
+    rok_gen_like(root, &[], &common::cargo_in("without", root, &[]))?;
     Ok((project, rewired))
-}
-
-/// `cargo <args>` at `root`, building in a target directory of its own.
-/// The project is named as the default one is, and cargo names a path
-/// package's build by its path inside the workspace: in the gates' shared
-/// target directory the two builds would overwrite each other's while the
-/// gates run at once.
-fn cargo_without(root: &Path, args: &[&str]) -> Command {
-    let mut command = cargo(root, args);
-    command.env(
-        "CARGO_TARGET_DIR",
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/fixture-target-without"),
-    );
-    command
 }
 
 /// `cargo <args>` at `root`, which must succeed.
 fn cargo_ok(root: &Path, args: &[&str]) -> Result<()> {
-    let mut command = cargo_without(root, args);
+    let mut command = common::cargo_in("without", root, args);
     if let Ok(url) = std::env::var("ROK_DATA_SQLC_TEST_DATABASE_URL") {
         command.env("DATABASE_URL", url);
     }
