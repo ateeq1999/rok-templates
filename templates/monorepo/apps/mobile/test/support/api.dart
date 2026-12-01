@@ -15,19 +15,18 @@ Map<String, Object?> userJson({
   String? avatarUrl,
   bool totpEnabled = false,
   bool emailVerified = true,
-}) =>
-    {
-      'id': id,
-      'email': email,
-      'display_name': displayName,
-      'avatar_url': avatarUrl,
-      'email_verified': emailVerified,
-      'has_password': true,
-      'is_active': true,
-      'role': 'user',
-      'totp_enabled': totpEnabled,
-      'created_at': '2026-01-01T00:00:00Z',
-    };
+}) => {
+  'id': id,
+  'email': email,
+  'display_name': displayName,
+  'avatar_url': avatarUrl,
+  'email_verified': emailVerified,
+  'has_password': true,
+  'is_active': true,
+  'role': 'user',
+  'totp_enabled': totpEnabled,
+  'created_at': '2026-01-01T00:00:00Z',
+};
 
 /// The user [userJson] describes, as the client reads it.
 AccountResponse testUser({bool totpEnabled = false}) =>
@@ -35,10 +34,10 @@ AccountResponse testUser({bool totpEnabled = false}) =>
 
 /// A JSON answer of `status`.
 http.Response json(Object? body, {int status = 200}) => http.Response(
-      jsonEncode(body),
-      status,
-      headers: {'content-type': 'application/json'},
-    );
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json'},
+);
 
 /// The API's error body (`ErrorBody`).
 http.Response error(
@@ -46,14 +45,9 @@ http.Response error(
   String code,
   String message, {
   Map<String, Object?>? details,
-}) =>
-    json({
-      'error': {
-        'code': code,
-        'message': message,
-        'details': ?details,
-      },
-    }, status: status);
+}) => json({
+  'error': {'code': code, 'message': message, 'details': ?details},
+}, status: status);
 
 /// The requests a [fakeApi] received, in order.
 typedef Requests = List<http.Request>;
@@ -64,12 +58,11 @@ ApiClient fakeApi(
   Future<http.Response> Function(http.Request request) answer, {
   Session? session,
   Requests? requests,
-}) =>
-    ApiClient(
-      baseUrl: apiOrigin,
-      session: session,
-      httpClient: MockClient((request) {
-        requests?.add(request);
-        return answer(request);
-      }),
-    );
+}) => ApiClient(
+  baseUrl: apiOrigin,
+  session: session,
+  httpClient: MockClient((request) {
+    requests?.add(request);
+    return answer(request);
+  }),
+);

@@ -3,11 +3,12 @@
 
 mod support;
 
-use actix_api::db::audit_log_entry::models::{AuditLogEntry, NewAuditLogEntry};
-use actix_api::db::users::models::{NewUser, User};
 use actix_web::http::{Method, StatusCode};
 use serde_json::json;
 use support::{Database, TestResult, admin, call, user};
+
+use actix_api::db::audit_log_entry::models::{AuditLogEntry, NewAuditLogEntry};
+use actix_api::db::users::models::{NewUser, User};
 
 #[actix_web::test]
 async fn an_admin_lists_the_log_newest_first() -> TestResult {

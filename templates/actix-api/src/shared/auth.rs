@@ -12,6 +12,7 @@
 //! or demotion applies on the next request; a caller who is not an admin is
 //! a `403` for `AdminUser`. Both answer through [`AppError`].
 //!
+// rok:module api-keys
 //! An API key stands in for the JWT: `Authorization: Bearer rok_…` (a key
 //! is told apart by its prefix) or `X-API-Key`. It is checked by
 //! [`api_key::authenticate`]: unknown, revoked or expired keys, and keys of
@@ -19,6 +20,7 @@
 //! that isn't safe, and any key on `/api/v1/auth` or `/api/v1/api-keys`, a
 //! `403`. [`AuthUser::credential`] says which one the caller sent.
 //!
+// rok:end-module
 //! [`Allowed`] goes further: it runs a [`Guard`], an authorization rule
 //! written once, and hands the handler its grant.
 //!
@@ -28,12 +30,16 @@
 //! `422` before the caller's `401` or `403`. A wrong `Content-Type` or a
 //! `Content-Length` over the limit is still answered first (see
 //! [`body`]).
+//!
+//! [`SignedWebhook`] lets in a provider calling back instead of a person:
+//! a [`WebhookVerifier`] checks the callback's signature over its raw body.
 
 use std::future::Future;
+use std::marker::PhantomData;
 use std::pin::Pin;
 
 use actix_web::dev::Payload;
-use actix_web::http::header;
+use actix_web::http::header::{self, HeaderMap};
 use actix_web::{FromRequest, HttpRequest, web};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -42,10 +48,13 @@ use crate::app::AppState;
 use crate::db::queries::session::{SessionStateRow, session_state};
 pub use crate::db::types::Role;
 use crate::error::AppError;
+// rok:module api-keys
 pub use crate::shared::security::api_key::Credential;
 use crate::shared::security::api_key::{self, Presented};
+// rok:end-module
 pub use crate::shared::security::guard::{Guard, require};
 pub use crate::shared::security::jwt::{Claims, JwtKeys};
+pub use crate::shared::security::webhook::{Delivery, WebhookSecret, WebhookVerifier};
 use crate::shared::{body, telemetry};
 
 /// A signed-in caller with a live, active account. Take it in a handler to
@@ -56,8 +65,10 @@ pub struct AuthUser {
     pub id: Uuid,
     /// The account's role, from the database.
     pub role: Role,
+    // rok:module api-keys
     /// How the caller proved who they are: a session or an API key.
     pub credential: Credential,
+    // rok:end-module
 }
 
 /// A signed-in caller whose account has the `admin` role.
@@ -103,16 +114,15 @@ impl FromRequest for AdminUser {
 /// The caller of `req`, as [`AuthUser`] reads it, leaving the body alone.
 fn caller(req: &HttpRequest) -> Pin<Box<dyn Future<Output = Result<AuthUser, AppError>>>> {
     let checked = credentials(req);
+    // rok:module api-keys
     let method = req.method().as_str().to_owned();
     // The decoded path the router matched, not the raw `req.path()`:
     // `/api/v1/api%2Dkeys` routes to `/api/v1/api-keys`.
     let path = req.match_info().as_str().to_owned();
+    // rok:end-module
     Box::pin(async move {
         let user = match checked? {
-            Checked::Session(claims, pool) => {
-                let state = session_state(pool.get_ref(), claims.sub.into()).await?;
-                admit(&claims, state)?
-            }
+            // rok:module api-keys
             Checked::ApiKey(key, pool) => {
                 let owner = api_key::authenticate(&pool, &key, &method, &path).await?;
                 AuthUser {
@@ -120,6 +130,11 @@ fn caller(req: &HttpRequest) -> Pin<Box<dyn Future<Output = Result<AuthUser, App
                     role: owner.role,
                     credential: Credential::ApiKey(owner.scope),
                 }
+            }
+            // rok:end-module
+            Checked::Session(claims, pool) => {
+                let state = session_state(pool.get_ref(), claims.sub.into()).await?;
+                admit(&claims, state)?
             }
         };
         // The request's span names its caller from here on.
@@ -181,11 +196,73 @@ impl<G: Guard + 'static> FromRequest for Allowed<G> {
     }
 }
 
+/// A provider's callback whose signature the verifier `V` accepted: its
+/// headers and its raw body, for the handler to parse. Take it in a
+/// handler instead of a body extractor (it reads the body itself):
+///
+/// ```text
+/// webhook: SignedWebhook<PaymentsSignature>
+/// let event: PaymentEvent = serde_json::from_slice(&webhook.body)?;
+/// ```
+///
+/// A callback `V` refuses is a `401`, and the handler is not called. A
+/// body over the route's `web::PayloadConfig` limit is a `413`.
+pub struct SignedWebhook<V: WebhookVerifier> {
+    /// The callback's headers.
+    pub headers: HeaderMap,
+    /// The callback's body, exactly as it arrived.
+    pub body: web::Bytes,
+    verifier: PhantomData<fn() -> V>,
+}
+
+impl<V: WebhookVerifier> std::fmt::Debug for SignedWebhook<V> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SignedWebhook")
+            .field("headers", &self.headers)
+            .field("body", &self.body)
+            .finish()
+    }
+}
+
+impl<V: WebhookVerifier + 'static> FromRequest for SignedWebhook<V> {
+    type Error = actix_web::Error;
+    type Future = Pin<Box<dyn Future<Output = Result<Self, actix_web::Error>>>>;
+
+    fn from_request(req: &HttpRequest, payload: &mut Payload) -> Self::Future {
+        let headers = req.headers().clone();
+        let state = req.app_data::<web::Data<AppState>>().cloned();
+        let body = web::Bytes::from_request(req, payload);
+        Box::pin(async move {
+            let body = body.await?;
+            let state = state.ok_or_else(|| {
+                AppError::Internal("`AppState` is not registered as app data".into())
+            })?;
+            let named: Vec<(&str, &str)> = headers
+                .iter()
+                .filter_map(|(name, value)| Some((name.as_str(), value.to_str().ok()?)))
+                .collect();
+            if !V::verify(&state, &Delivery::new(&named, &body)) {
+                return Err(AppError::Unauthorized(
+                    "the callback's signature is not valid".to_owned(),
+                )
+                .into());
+            }
+            Ok(SignedWebhook {
+                headers,
+                body,
+                verifier: PhantomData,
+            })
+        })
+    }
+}
+
 /// What `req` presents, with the pool to check the account with: the
 /// verified claims of a bearer token, or an API key, still to be checked.
 enum Checked {
     Session(Claims, web::Data<PgPool>),
+    // rok:module api-keys
     ApiKey(String, web::Data<PgPool>),
+    // rok:end-module
 }
 
 /// The credential `req` presents (see [`Checked`]).
@@ -196,18 +273,30 @@ fn credentials(req: &HttpRequest) -> Result<Checked, AppError> {
     let pool = req
         .app_data::<web::Data<PgPool>>()
         .ok_or_else(|| AppError::Internal("`PgPool` is not registered as app data".into()))?;
+    // rok:module api-keys
     let value = |name| {
         req.headers()
             .get(name)
             .and_then(|value| value.to_str().ok())
     };
-    match api_key::presented(
+    if let Presented::ApiKey(key) = api_key::presented(
         value(header::AUTHORIZATION.as_str()),
         value(api_key::HEADER),
     )? {
-        Presented::Session(token) => Ok(Checked::Session(keys.decode(token)?, pool.clone())),
-        Presented::ApiKey(key) => Ok(Checked::ApiKey(key.to_owned(), pool.clone())),
+        return Ok(Checked::ApiKey(key.to_owned(), pool.clone()));
     }
+    // rok:end-module
+    let token = bearer(req.headers())?;
+    Ok(Checked::Session(keys.decode(token)?, pool.clone()))
+}
+
+/// The bearer token of `headers`' `Authorization`; none is a `401`.
+fn bearer(headers: &HeaderMap) -> Result<&str, AppError> {
+    headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .ok_or_else(|| AppError::Unauthorized("a bearer token is required".to_owned()))
 }
 
 /// The caller of a valid token, given its account's `state` (`None` for no
@@ -221,7 +310,9 @@ fn admit(claims: &Claims, state: Option<SessionStateRow>) -> Result<AuthUser, Ap
     Ok(AuthUser {
         id: claims.sub,
         role: state.role,
+        // rok:module api-keys
         credential: Credential::Session,
+        // rok:end-module
     })
 }
 
@@ -255,7 +346,9 @@ mod tests {
             AuthUser {
                 id: claims.sub,
                 role: Role::Admin,
+                // rok:module api-keys
                 credential: Credential::Session,
+                // rok:end-module
             }
         );
         Ok(())

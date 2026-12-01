@@ -8,8 +8,8 @@ part 'reset_password_state.dart';
 
 class ResetPasswordCubit extends Cubit<ResetPasswordState> {
   ResetPasswordCubit({required AuthRepository authRepository})
-      : _authRepository = authRepository,
-        super(const ResetPasswordInitial());
+    : _authRepository = authRepository,
+      super(const ResetPasswordInitial());
 
   final AuthRepository _authRepository;
 

@@ -100,9 +100,12 @@ describe("the generated client, configured with the session", () => {
     const off = session.onExpire(onExpire)
     mockFetch(401, { error: { code: "unauthorized", message: "nope" } })
     await Promise.allSettled([
+      // Each answers 401 at once: the session expires once, not per call.
       api.users.me(),
       api.users.getOne("b"),
+      // rok:module api-keys
       api.apiKeys.list(),
+      // rok:end-module
     ])
     expect(onExpire).toHaveBeenCalledTimes(1)
     expect(session.token).toBeNull()

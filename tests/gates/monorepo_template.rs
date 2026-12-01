@@ -24,7 +24,7 @@ use crate::common::{self, cargo};
 use crate::rok_data_sqlc;
 
 /// The monorepo template's directory.
-fn template_dir() -> PathBuf {
+pub(crate) fn template_dir() -> PathBuf {
     common::template_dir("monorepo")
 }
 
@@ -32,9 +32,15 @@ fn template_dir() -> PathBuf {
 /// the api App: it builds in the gates' shared target directory, with
 /// [`cargo`]'s environment.
 pub(crate) fn rok_gen_shared(dir: &Path, args: &[&str]) -> Result<String> {
+    rok_gen_like(dir, args, &cargo(dir, &[]))
+}
+
+/// `rok gen` in `dir`, which must succeed, its build taking `cargo`'s
+/// environment (its target directory with it).
+pub(crate) fn rok_gen_like(dir: &Path, args: &[&str], cargo: &Command) -> Result<String> {
     let mut command = Command::new(crate::rok_data_bin()?);
     command.arg("gen").args(args).current_dir(dir);
-    for (key, value) in cargo(dir, &[]).get_envs() {
+    for (key, value) in cargo.get_envs() {
         if let Some(value) = value {
             command.env(key, value);
         }
@@ -134,11 +140,11 @@ fn generated_files(root: &Path) -> Result<BTreeMap<PathBuf, String>> {
 }
 
 /// The drift between the generated files under `sub` of the project and
-/// of the template, each a line; with `ROK_DATA_SQLC_UPDATE_EXPECTED` set,
-/// the template's are rewritten instead, and there is none.
-fn drift_under(project: &Path, sub: &str) -> Result<Vec<String>> {
+/// those checked in under `checked_in`; with `ROK_DATA_SQLC_UPDATE_EXPECTED`
+/// set, the checked-in ones are rewritten instead, and there is none.
+fn drift_under(project: &Path, sub: &str, checked_in: &Path) -> Result<Vec<String>> {
     let generated = generated_files(&project.join(sub))?;
-    let template = template_dir().join(sub);
+    let template = checked_in.to_path_buf();
     let checked_in = generated_files(&template)?;
     if std::env::var_os("ROK_DATA_SQLC_UPDATE_EXPECTED").is_some() {
         for path in checked_in
@@ -197,10 +203,28 @@ fn monorepo_template_checks_in_what_generation_writes() -> Result<()> {
             generated.keys()
         );
     }
-    let mut drift = drift_under(project.path(), "apps/api")?;
-    drift.extend(drift_under(project.path(), "clients/ts")?);
-    drift.extend(drift_under(project.path(), "clients/dart")?);
-    drift.extend(drift_under(project.path(), "clients/rust")?);
+    // The api App's generated files are the axum template's: the catalog
+    // draws the App from it.
+    let mut drift = drift_under(
+        project.path(),
+        "apps/api",
+        &common::template_dir("axum-api"),
+    )?;
+    drift.extend(drift_under(
+        project.path(),
+        "clients/ts",
+        &template_dir().join("clients/ts"),
+    )?);
+    drift.extend(drift_under(
+        project.path(),
+        "clients/dart",
+        &template_dir().join("clients/dart"),
+    )?);
+    drift.extend(drift_under(
+        project.path(),
+        "clients/rust",
+        &template_dir().join("clients/rust"),
+    )?);
     ensure!(
         drift.is_empty(),
         "templates/monorepo drifted from its generation (regenerate with ROK_DATA_SQLC_UPDATE_EXPECTED=1):\n  {}",
@@ -271,6 +295,74 @@ fn monorepo_rust_client_passes_its_checks() -> Result<()> {
             common::shown(root)
         );
     }
+    Ok(())
+}
+
+/// The scaffold's root runs the API whatever the shell's directory: a
+/// bare `cargo run` there acts on the workspace's one default member, the
+/// renamed api App, while every Rust App and the Rust Client stay members
+/// (for `cargo test --workspace`); the root `package.json`'s `dev:api`
+/// names the same package.
+#[test]
+fn monorepo_root_runs_the_api() -> Result<()> {
+    if crate::generator_missing() {
+        return Ok(());
+    }
+    let project = scaffold()?;
+    let root = project.path();
+    let output = cargo(
+        root,
+        &[
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+        ],
+    )
+    .output()?;
+    ensure!(
+        output.status.success(),
+        "`cargo metadata` at the scaffold's root failed:\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let metadata = String::from_utf8(output.stdout)?;
+    // The packages a `cargo metadata` id list names: each id ends
+    // `#<package>@<version>`.
+    let packages_of = |key: &str| -> Result<Vec<String>> {
+        let needle = format!("\"{key}\":[");
+        let start = metadata
+            .find(&needle)
+            .with_context(|| format!("`cargo metadata` printed no {key}"))?
+            + needle.len();
+        let end = start + metadata[start..].find(']').context("an unclosed list")?;
+        let mut names: Vec<String> = metadata[start..end]
+            .split(',')
+            .map(|id| {
+                let id = id.trim_matches('"');
+                let tail = id.rsplit_once('#').map_or(id, |(_, tail)| tail);
+                tail.split('@').next().unwrap_or(tail).to_owned()
+            })
+            .collect();
+        names.sort();
+        Ok(names)
+    };
+    let default_members = packages_of("workspace_default_members")?;
+    ensure!(
+        default_members == [API_PACKAGE],
+        "the scaffold's default members are not the api App alone: {default_members:?}"
+    );
+    let members = packages_of("workspace_members")?;
+    ensure!(
+        members.len() == 3 && members.iter().any(|name| name == "api-client"),
+        "the scaffold's workspace is not the api, desktop and Rust Client: {members:?}"
+    );
+    let package = std::fs::read_to_string(root.join("package.json"))?;
+    let dev_api = format!("\"dev:api\": \"cargo run -p {API_PACKAGE}\"");
+    ensure!(
+        package.contains(&dev_api),
+        "the scaffold's root package.json has no `{dev_api}`:\n{package}"
+    );
     Ok(())
 }
 

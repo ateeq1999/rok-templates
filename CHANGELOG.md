@@ -10,6 +10,83 @@ are this file's `## [X.Y.Z]` section.
 
 **Added**
 
+- Formatted templates, LF line endings (starter-feedback ticket 10):
+  every Template ships `.gitattributes` with `* text=auto eol=lf` at its
+  root (a Monorepo's covers every App). The mobile App is formatted with
+  `dart format`, and the gates now fail on an unformatted file: the
+  mobile gate runs `dart format --set-exit-if-changed`, the web gate
+  Prettier's `bun run check`, the desktop gate `cargo fmt --check`. Each
+  App's own-crate imports (`use axum_api::…`, `use desktop::…`) sit in a
+  group of their own, so rustfmt orders them the same once `init` renames
+  the crate after the project. The generated Dart Client is formatted as
+  rok's emitter writes it.
+- The monorepo's API App by framework (starter-feedback ticket 02): the
+  catalog draws `apps/api` from a framework's single-app template instead
+  of a hand-kept copy of axum's. `catalog::frameworks("monorepo")` lists
+  `axum` (the default) and `actix_web`; `catalog::files_for(template,
+  framework)` and `catalog::files_with(template, framework, without)` give
+  a project's files built with one, and refuse a framework the template
+  has none of, or one asked of a single-app template, naming the template
+  to use (`WithoutError::UnknownFramework`, `WithoutError::SingleApp`).
+  `catalog::files("monorepo")` is axum's build, as before.
+  `templates/monorepo/apps/api` now holds only what the Monorepo adds to
+  the App, and `templates/monorepo/frameworks/<template>/` what differs by
+  framework (the root `Cargo.lock`, `tests/openapi_artifact.rs`, the
+  server `tests/client/` starts). The actix template's api-keys wiring is
+  fenced as axum's is, so either build can leave the Module out; a
+  Module's wiring is wherever its fences are (`ModuleApp::wiring` is
+  gone). A new gate builds the monorepo with actix-web.
+- Modules (starter-feedback ticket 04, workspace ADR 0033): the catalog
+  declares a Template's Modules (`catalog::modules`, `Template::modules`:
+  each one's own files per App, and the Modules it needs),
+  and `catalog::files_without(template, &["api-keys"])` gives the files a
+  project gets with Modules left out, beside `catalog::files`. It refuses
+  an unknown Module or one a kept Module needs (`WithoutError`), and
+  names the generated files to write again afterwards
+  (`Template::regenerated`: `rok gen`'s, the web App's route tree, the
+  migration snapshot). A Module's wiring lines sit between
+  `rok:module <name>` and `rok:end-module` in each file's comment syntax
+  (`module::leave_out`, `module::fences`). The first Module is the
+  monorepo's `api-keys`, across the API and web Apps; its table and
+  `api_key_scope` enum moved from `0001_init` to its own
+  `schema/0004_api_keys.sql` and migration in every API template. A new
+  gate builds the monorepo with every Module left out.
+- Signed webhooks (starter-feedback ticket 58): `SignedWebhook<V>`
+  (`shared/auth.rs`, axum, actix and the monorepo's API) hands a handler
+  a provider's callback, headers and raw body, once the `WebhookVerifier`
+  `V` accepts its signature, and answers `401` otherwise.
+  `shared/security/webhook.rs` (shared by every API template, gRPC's
+  too, which has no HTTP routes and so no extractor) holds the trait and
+  `WebhookSecret`, which checks and signs Standard Webhooks callbacks. No
+  vendor ships: the guide's new recipe "A provider that calls back" shows
+  a port, real and fake transports chosen by `<NAME>_TRANSPORT`, a fake
+  that signs its callbacks as the provider does and a test helper
+  swapping it into `AppState`, compiled and tested by the axum gate.
+- Root scripts in the monorepo (starter-feedback ticket 50): a
+  scripts-only root `package.json` (`dev:web`, `dev:api`, `test:web`; no
+  workspaces, no dependencies, no JS monorepo tool), and the root
+  `Cargo.toml`'s `default-members = ["apps/api"]`, so a bare `cargo run`
+  at the root starts the API. `cargo test --workspace` still checks every
+  Rust member.
+- rust-analyzer builds in its own folder (starter-feedback ticket 53):
+  every Template (the monorepo at its root) ships `.vscode/settings.json`,
+  scaffolded once and the user's, with `"rust-analyzer.cargo.targetDir":
+  true`, so the editor builds in `target/rust-analyzer` and never holds
+  the build lock `cargo test` waits on. Each README's "Your editor" says
+  how to set the same in Neovim, Helix and Zed.
+- A golden test of the monorepo mobile App's sign-in screen
+  (starter-feedback ticket 13), `test/golden/`, run by `flutter test` and
+  the mobile gate. The App bundles its font, Inter (SIL Open Font License
+  1.1), in `fonts/inter/` with its `OFL.txt`, which the App's licence page
+  also shows; the theme sets it on every text style, so the screen draws
+  the same glyphs on every machine.
+- The `TOTP_ISSUER` setting (starter-feedback ticket 07): the name
+  authenticator apps show beside the account, in every Template with
+  two-factor (axum, actix, gRPC and the monorepo's API). It defaults to
+  the project name without a trailing `-api` (`karibupass` for
+  `karibupass-api`), where the issuer used to be the crate's name; a `:`
+  is refused at start-up. `totp::enroll` takes the issuer, and
+  `totp::default_issuer` gives the default.
 - Sign-in with an OpenID provider on mobile and web (starter-feedback
   ticket 89). `start?client=mobile` (and `link?client=mobile`) comes back
   to the mobile App's deep link, `<APP_SCHEME>://auth/oidc?…`, a session
@@ -102,6 +179,13 @@ are this file's `## [X.Y.Z]` section.
   them; `--promote <email>` makes an existing account an admin.
   `REQUIRE_VERIFIED_EMAIL` stays `true`, and `default-run` keeps
   `cargo run` the server.
+- `bun run routes` in the monorepo's web App (starter-feedback ticket 12):
+  `@tanstack/router-cli`, pinned to the router generator `vite dev` runs,
+  regenerates `src/routeTree.gen.ts` without a build; `tsr.config.json`
+  gives it TanStack Start's footer. The web gate runs it and fails when
+  the shipped tree changes. `bun run test` sets
+  `NODE_OPTIONS=--no-experimental-webstorage`, so the tests run on Node 25
+  and later with no flag added, and CI's web gate pins Node 22.23.4.
 
 **Changed**
 
@@ -134,9 +218,29 @@ are this file's `## [X.Y.Z]` section.
 - The API templates' READMEs name `[api] include`, the allowlist
   alternative to `[api] exclude`, and `rok gen`'s notice of a newly served
   table.
+- A constraint violation says which constraint it broke (starter-feedback
+  ticket 32). `AppError::Conflict(String)` is now
+  `Conflict { kind, constraint, message }` in every API template (axum,
+  actix, gRPC and the monorepo's API): `kind` is a `ConflictKind`
+  (`Unique` or `ForeignKey` from the database, `State` for a conflict a
+  feature raises with `AppError::conflict(message)`), and
+  `err.constraint()` names the violated constraint, so a feature maps a
+  constraint to its own error by name. The answer is unchanged: `409
+  conflict` with the same message (gRPC: `ALREADY_EXISTS`). A project's
+  own `AppError::Conflict(message)` becomes `AppError::conflict(message)`.
 
 **Fixed**
 
+- `rok gen` runs on a freshly made project (starter-feedback ticket 96):
+  it refuses two `ToSchema` types of one name, and `auth`, `two_factor`
+  and `oidc` each had a `TokenResponse` (`auth` and `two_factor` each a
+  `MessageResponse`). `auth` keeps its names; `two_factor`'s are
+  `TwoFactorTokenResponse` and `TwoFactorMessageResponse`, and `oidc`'s
+  is `OidcTokenResponse`, in the axum, actix and monorepo API templates.
+  The monorepo's contract and Clients name them too: `verify2fa`,
+  `disable` and `exchangeHandoff` answer the renamed types, of the same
+  shape. `tests/schema_names.rs` fails when two types of one API share a
+  component name, identical copies included.
 - The API templates' database tests can't pass unrun in CI: with `CI` set
   and no `DATABASE_URL` (exported or in `.env`), `Database::fresh` fails
   with "DATABASE_URL is required in CI"; locally they still skip with a
@@ -167,6 +271,32 @@ installing the `rok` release.
 
 **Added**
 
+- Formatted templates, LF line endings (starter-feedback ticket 10):
+  every Template ships `.gitattributes` with `* text=auto eol=lf` at its
+  root (a Monorepo's covers every App). The mobile App is formatted with
+  `dart format`, and the gates now fail on an unformatted file: the
+  mobile gate runs `dart format --set-exit-if-changed`, the web gate
+  Prettier's `bun run check`, the desktop gate `cargo fmt --check`. Each
+  App's own-crate imports (`use axum_api::…`, `use desktop::…`) sit in a
+  group of their own, so rustfmt orders them the same once `init` renames
+  the crate after the project. The
+  generated Dart Client is formatted as rok's emitter writes it.
+- The monorepo's API App by framework (starter-feedback ticket 02): the
+  catalog draws `apps/api` from a framework's single-app template instead
+  of a hand-kept copy of axum's. `catalog::frameworks("monorepo")` lists
+  `axum` (the default) and `actix_web`; `catalog::files_for(template,
+  framework)` and `catalog::files_with(template, framework, without)` give
+  a project's files built with one, and refuse a framework the template
+  has none of, or one asked of a single-app template, naming the template
+  to use (`WithoutError::UnknownFramework`, `WithoutError::SingleApp`).
+  `catalog::files("monorepo")` is axum's build, as before.
+  `templates/monorepo/apps/api` now holds only what the Monorepo adds to
+  the App, and `templates/monorepo/frameworks/<template>/` what differs by
+  framework (the root `Cargo.lock`, `tests/openapi_artifact.rs`, the
+  server `tests/client/` starts). The actix template's api-keys wiring is
+  fenced as axum's is, so either build can leave the Module out; a
+  Module's wiring is wherever its fences are (`ModuleApp::wiring` is
+  gone). A new gate builds the monorepo with actix-web.
 - The `grpc` template (`templates/grpc-api/`, workspace ADR 0030): the axum
   template's schema generated with `framework = "grpc"` (engine ADR 0028),
   a `.proto` per Resource under `proto/` and a tonic service per feature,
@@ -254,6 +384,32 @@ rok-data's `crates/rok-templates` after 0.5.0.
 
 **Added**
 
+- Formatted templates, LF line endings (starter-feedback ticket 10):
+  every Template ships `.gitattributes` with `* text=auto eol=lf` at its
+  root (a Monorepo's covers every App). The mobile App is formatted with
+  `dart format`, and the gates now fail on an unformatted file: the
+  mobile gate runs `dart format --set-exit-if-changed`, the web gate
+  Prettier's `bun run check`, the desktop gate `cargo fmt --check`. Each
+  App's own-crate imports (`use axum_api::…`, `use desktop::…`) sit in a
+  group of their own, so rustfmt orders them the same once `init` renames
+  the crate after the project. The
+  generated Dart Client is formatted as rok's emitter writes it.
+- The monorepo's API App by framework (starter-feedback ticket 02): the
+  catalog draws `apps/api` from a framework's single-app template instead
+  of a hand-kept copy of axum's. `catalog::frameworks("monorepo")` lists
+  `axum` (the default) and `actix_web`; `catalog::files_for(template,
+  framework)` and `catalog::files_with(template, framework, without)` give
+  a project's files built with one, and refuse a framework the template
+  has none of, or one asked of a single-app template, naming the template
+  to use (`WithoutError::UnknownFramework`, `WithoutError::SingleApp`).
+  `catalog::files("monorepo")` is axum's build, as before.
+  `templates/monorepo/apps/api` now holds only what the Monorepo adds to
+  the App, and `templates/monorepo/frameworks/<template>/` what differs by
+  framework (the root `Cargo.lock`, `tests/openapi_artifact.rs`, the
+  server `tests/client/` starts). The actix template's api-keys wiring is
+  fenced as axum's is, so either build can leave the Module out; a
+  Module's wiring is wherever its fences are (`ModuleApp::wiring` is
+  gone). A new gate builds the monorepo with actix-web.
 - The `monorepo` template (rok-data's workspace ADR 0027): an axum API
   with web (TanStack Start), mobile (Flutter) and desktop (GPUI, ADR
   0031) Apps and the generated `clients/ts`, `clients/dart` and

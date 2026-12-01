@@ -7,10 +7,11 @@ mod support;
 use std::sync::Arc;
 use std::time::Duration;
 
-use actix_api::shared::jobs::{Queue, Worker};
-use actix_api::shared::mail::{Mail, MailError, Mailer, MemoryMailer, Outbox, SendMail, Templates};
 use async_trait::async_trait;
 use support::{APP_URL, Database, TestResult, mailed, mailed_token};
+
+use actix_api::shared::jobs::{Queue, Worker};
+use actix_api::shared::mail::{Mail, MailError, Mailer, MemoryMailer, Outbox, SendMail, Templates};
 
 /// A mail to `to`.
 fn mail(to: &str) -> Mail {

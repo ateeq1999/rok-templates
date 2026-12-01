@@ -1,12 +1,13 @@
 //! `UserBloc`: one user's detail, with a fake repository.
 
 use super::fake::{user, FakeUsersRepository};
-use desktop::features::users::bloc::user_bloc::UserBloc;
-use desktop::features::users::bloc::user_event::UserEvent;
-use desktop::features::users::bloc::user_state::UserStatus;
 use std::sync::Arc;
 
 use rok_ui::bloc::test;
+
+use desktop::features::users::bloc::user_bloc::UserBloc;
+use desktop::features::users::bloc::user_event::UserEvent;
+use desktop::features::users::bloc::user_state::UserStatus;
 
 fn bloc(repository: FakeUsersRepository) -> UserBloc {
     UserBloc::new(Arc::new(repository))

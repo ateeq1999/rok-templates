@@ -18,7 +18,9 @@ use super::middleware::{
 };
 use super::{AppState, AuditLog};
 use crate::features::account::{self, AccountService};
+// rok:module api-keys
 use crate::features::api_keys::{self, ApiKeyService};
+// rok:end-module
 use crate::features::audit_log_entry::AuditLogEntryService;
 use crate::features::auth::{self, AuthService};
 use crate::features::jobs::{self, JobService};
@@ -100,6 +102,7 @@ pub fn configure(cfg: &mut web::ServiceConfig, state: &AppState) {
         outbox: state.outbox.clone().into_inner(),
         templates: state.templates.clone().into_inner(),
         totp: state.totp.clone(),
+        totp_issuer: state.totp_issuer.clone(),
     }));
     cfg.app_data(web::Data::new(OidcService {
         pool: state.pool.clone(),
@@ -113,14 +116,18 @@ pub fn configure(cfg: &mut web::ServiceConfig, state: &AppState) {
     health::routes(cfg);
     cfg.service(web::redirect("/docs", "/docs/").see_other())
         .service(SwaggerUi::new("/docs/{_:.*}").url("/api-docs/openapi.json", document()));
-    cfg.app_data(web::Data::new(ApiKeyService::new(state.pool.clone())))
-        .app_data(web::Data::new(JobService {
-            pool: state.pool.clone(),
-            queue: state.queue.clone(),
-            audit: Arc::new(AuditLog(AuditLogEntryService::new(state.pool.clone()))),
-        }));
+    // rok:module api-keys
+    cfg.app_data(web::Data::new(ApiKeyService::new(state.pool.clone())));
+    // rok:end-module
+    cfg.app_data(web::Data::new(JobService {
+        pool: state.pool.clone(),
+        queue: state.queue.clone(),
+        audit: Arc::new(AuditLog(AuditLogEntryService::new(state.pool.clone()))),
+    }));
     account::routes(cfg, &state.rate_limit);
+    // rok:module api-keys
     api_keys::routes(cfg);
+    // rok:end-module
     jobs::routes(cfg);
     live::routes::<live::Subscriber>(cfg);
     two_factor::routes(cfg, &state.rate_limit);

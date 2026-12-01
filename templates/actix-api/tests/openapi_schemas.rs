@@ -4,10 +4,11 @@
 //! then documents the hand-written shape. These tests fail when that
 //! happens, so a column added to a table shows in its operations' schemas.
 
-use actix_api::features::GeneratedApiDoc;
-use actix_api::openapi::{ApiDoc, document};
 use serde_json::Value;
 use utoipa::OpenApi;
+
+use actix_api::features::GeneratedApiDoc;
+use actix_api::openapi::{ApiDoc, document};
 
 /// The component schemas of `doc`, by name.
 fn schemas(doc: &utoipa::openapi::OpenApi) -> Result<serde_json::Map<String, Value>, String> {

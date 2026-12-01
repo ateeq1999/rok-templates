@@ -3,3 +3,4 @@ target
 storage
 .git
 **/.terraform
+rust-toolchain.toml

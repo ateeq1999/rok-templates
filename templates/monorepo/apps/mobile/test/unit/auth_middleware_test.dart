@@ -42,10 +42,12 @@ void main() {
       'emits AuthAuthenticated (→ no redirect) when valid token + user exist',
       build: () => AuthBloc(authService: mockAuthService),
       setUp: () {
-        when(() => mockAuthService.getToken())
-            .thenAnswer((_) async => 'valid-token');
-        when(() => mockAuthService.getUser())
-            .thenAnswer((_) async => _testUser);
+        when(
+          () => mockAuthService.getToken(),
+        ).thenAnswer((_) async => 'valid-token');
+        when(
+          () => mockAuthService.getUser(),
+        ).thenAnswer((_) async => _testUser);
       },
       act: (bloc) => bloc.add(const AuthStarted()),
       expect: () => [isA<AuthLoading>(), isA<AuthAuthenticated>()],
@@ -69,12 +71,14 @@ void main() {
       build: () => AuthBloc(authService: mockAuthService),
       seed: () => const AuthUnauthenticated(),
       setUp: () {
-        when(() => mockAuthService.saveUser(_testUser))
-            .thenAnswer((_) async {});
+        when(
+          () => mockAuthService.saveUser(_testUser),
+        ).thenAnswer((_) async {});
       },
       act: (bloc) =>
           bloc.add(AuthUserChanged(user: _testUser, token: 'new-token')),
-      verify: (_) => verify(() => mockAuthService.saveUser(_testUser)).called(1),
+      verify: (_) =>
+          verify(() => mockAuthService.saveUser(_testUser)).called(1),
       expect: () => [isA<AuthAuthenticated>()],
     );
   });

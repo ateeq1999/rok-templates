@@ -1,0 +1,8 @@
+# The toolchain this project builds, lints and formats with: the stable
+# release its template's checks ran on. `rust-version` in Cargo.toml is
+# the minimum it still builds on. To move it, change `channel`, then run
+# `cargo clippy --all-targets -- -D warnings` and fix what the new lints
+# find; a Dockerfile's `RUST_VERSION` names the same release.
+[toolchain]
+channel = "1.99"
+components = ["clippy", "rustfmt"]

@@ -2,10 +2,6 @@
 //! repositories, blocs and routes) in the Rok theme's light and dark, against a mock API on
 //! localhost: every user reaches their account, an admin the users too.
 
-use desktop::app::App as DesktopApp;
-use desktop::data::models::user::{Role, User};
-use desktop::data::providers::api::Api;
-use desktop::data::providers::token_store::MemoryTokenStore;
 use gpui::{TestAppContext, VisualTestContext};
 use rok_ui::http::testing::MockServer;
 use rok_ui::http::Method;
@@ -14,6 +10,11 @@ use rok_ui::router;
 use serde_json::json;
 use std::sync::Arc;
 use std::time::Duration;
+
+use desktop::app::App as DesktopApp;
+use desktop::data::models::user::{Role, User};
+use desktop::data::providers::api::Api;
+use desktop::data::providers::token_store::MemoryTokenStore;
 
 const ID: &str = "0190c0de-0000-7000-8000-000000000002";
 

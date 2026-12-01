@@ -239,6 +239,30 @@ print_stdout = "deny"
 [workspace]
 ```
 
+## Your editor
+
+`.vscode/settings.json` (yours, at the workspace root) sets
+`"rust-analyzer.cargo.targetDir": true`:
+rust-analyzer builds in `target/rust-analyzer`, so it never holds the build
+lock `cargo test` waits on. Other editors take the same rust-analyzer
+setting, `cargo.targetDir = true`:
+
+- Neovim (`nvim-lspconfig`): `settings = { ["rust-analyzer"] = { cargo = { targetDir = true } } }`
+- Helix (`languages.toml`): `[language-server.rust-analyzer.config.cargo]` with `targetDir = true`
+- Zed (`settings.json`): `"lsp": { "rust-analyzer": { "initialization_options": { "cargo": { "targetDir": true } } } }`
+
+## The toolchain
+
+`rust-toolchain.toml` (at the project's root) pins the Rust release this
+project builds, lints and formats with, `clippy` and `rustfmt` included:
+the release its template's checks ran on, so a new lint reaches the
+project only when you move the pin. `rustup` installs it on the first
+`cargo` command. `rust-version` in `Cargo.toml` stays the oldest Rust
+the project builds on.
+
+To move the pin, set `channel` to the new release, run the checks below
+and fix what the new lints find.
+
 ## Checks
 
 ```sh

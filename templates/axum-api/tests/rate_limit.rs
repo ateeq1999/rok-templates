@@ -10,9 +10,10 @@ use axum::body::{Body, to_bytes};
 use axum::extract::ConnectInfo;
 use axum::http::{Request, StatusCode, header};
 use axum::routing::get;
-use axum_api::shared::rate_limit::RateLimit;
 use serde_json::Value;
 use tower::ServiceExt;
+
+use axum_api::shared::rate_limit::RateLimit;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 

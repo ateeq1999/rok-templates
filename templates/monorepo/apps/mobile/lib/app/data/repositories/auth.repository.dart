@@ -29,7 +29,7 @@ class AuthRepository {
   /// `apiUrl` is the API's origin, which the system browser opens a
   /// sign-in with a provider at.
   AuthRepository(this._api, this._session, {required String apiUrl})
-      : _apiUrl = apiUrl;
+    : _apiUrl = apiUrl;
 
   final ApiClient _api;
   final AuthService _session;
@@ -48,8 +48,9 @@ class AuthRepository {
     );
     return switch (answer) {
       TokenResponse(:final accessToken) => _startSession(accessToken),
-      LoginResponsePendingToken(:final pendingToken) =>
-        TwoFactorRequired(pendingToken),
+      LoginResponsePendingToken(:final pendingToken) => TwoFactorRequired(
+        pendingToken,
+      ),
     };
   }
 
@@ -82,8 +83,7 @@ class AuthRepository {
   Future<NewAccountResponse> signUp({
     required String email,
     required String password,
-  }) =>
-      _api.auth.register(CredentialsDto(email: email, password: password));
+  }) => _api.auth.register(CredentialsDto(email: email, password: password));
 
   /// The API has no sign-out call: the token is forgotten here.
   Future<void> signOut() => _session.signOut();
@@ -94,8 +94,7 @@ class AuthRepository {
   Future<void> resetPassword({
     required String token,
     required String password,
-  }) =>
-      _api.auth.reset(ResetPasswordDto(newPassword: password, token: token));
+  }) => _api.auth.reset(ResetPasswordDto(newPassword: password, token: token));
 
   /// Changes the password. The API signs every session out with it, this
   /// one too.

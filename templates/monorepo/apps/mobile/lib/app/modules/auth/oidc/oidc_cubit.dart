@@ -10,8 +10,8 @@ part 'oidc_state.dart';
 /// traded for a session, a two-factor step, a linked identity, or why not.
 class OidcCubit extends Cubit<OidcState> {
   OidcCubit({required AuthRepository authRepository})
-      : _authRepository = authRepository,
-        super(const OidcFinishing());
+    : _authRepository = authRepository,
+      super(const OidcFinishing());
 
   final AuthRepository _authRepository;
 
@@ -34,9 +34,12 @@ class OidcCubit extends Cubit<OidcState> {
     } else if (provider != null) {
       emit(OidcLinked(provider));
     } else {
-      emit(OidcRefused(
-        parameters['message'] ?? "The sign-in didn't finish. Please try again.",
-      ));
+      emit(
+        OidcRefused(
+          parameters['message'] ??
+              "The sign-in didn't finish. Please try again.",
+        ),
+      );
     }
   }
 }

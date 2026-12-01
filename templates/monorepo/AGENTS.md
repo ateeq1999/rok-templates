@@ -4,11 +4,17 @@ This is a Monorepo template scaffolded by `rok init --template
 monorepo`: one backend, a web app, a desktop app and a mobile app sharing
 one API contract (workspace ADRs 0027 and 0031).
 
-- `apps/api/` — the axum API, the `axum` template file for file. Its
+- `apps/api/` — the API, its framework's single-app template file for
+  file (axum's by default; `rok init -w actix_web` builds actix-web's). Its
   `AGENTS.md` states the six architecture rules its code follows; its
   README is the reference for its settings and files.
 - `apps/web/` — the web app (TanStack Start, plain bun); its checks are
   `bun install --frozen-lockfile`, `bun run typecheck`, `bun run test`.
+- The root `package.json` holds scripts only (`dev:web`, `dev:api`,
+  `test:web`), never workspaces or dependencies: the web App stays a
+  plain bun project in `apps/web`. A bare `cargo run` or `cargo test` at
+  the root acts on `apps/api` alone (`default-members`); pass
+  `--workspace` to check every Rust member.
 - `apps/desktop/` — the desktop app (rok-ui on GPUI, package `desktop`, a
   root workspace member); run it with `cargo run -p desktop` while
   `apps/api` runs (`ROK_API_URL` when the API is not at

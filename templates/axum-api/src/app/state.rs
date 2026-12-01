@@ -11,7 +11,9 @@ use sqlx::PgPool;
 use super::ports::AuditLog;
 use crate::config::Config;
 use crate::features::account::AccountService;
+// rok:module api-keys
 use crate::features::api_keys::ApiKeyService;
+// rok:end-module
 use crate::features::audit_log_entry::AuditLogEntryService;
 use crate::features::auth::AuthService;
 use crate::features::auth::service::AuditTrail;
@@ -68,8 +70,10 @@ pub struct AppState {
     pub account: Arc<AccountService>,
     /// `jobs`'s service: the queue, for admins.
     pub jobs: Arc<JobService>,
+    // rok:module api-keys
     /// `api_keys`'s service.
     pub api_keys: Arc<ApiKeyService>,
+    // rok:end-module
     /// Where uploaded bytes are stored: the store `STORAGE_URL` names,
     /// opened by [`AppState::new`]; a test may swap in its own with
     /// [`AppState::with_storage`].
@@ -130,6 +134,7 @@ impl AppState {
             outbox: Arc::new(outbox.clone()),
             templates: templates.clone(),
             totp: Arc::new(TotpCipher::new(&config.totp_encryption_key)),
+            totp_issuer: config.totp_issuer.clone(),
         });
         // The API signs the URLs of a store that can't sign its own, under a
         // key derived from `JWT_SECRET` (engine ADR 0024).
@@ -160,7 +165,9 @@ impl AppState {
             live: Topics::new(&config.jwt_secret),
             media,
             account,
+            // rok:module api-keys
             api_keys: Arc::new(ApiKeyService::new(pool.clone())),
+            // rok:end-module
             jobs: Arc::new(JobService {
                 pool: pool.clone(),
                 queue: queue.clone(),

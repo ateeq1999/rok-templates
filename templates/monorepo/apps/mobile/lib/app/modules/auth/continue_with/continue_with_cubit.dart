@@ -11,9 +11,9 @@ class ContinueWithCubit extends Cubit<List<String>> {
   ContinueWithCubit({
     required AuthRepository authRepository,
     required Browser browser,
-  })  : _authRepository = authRepository,
-        _browser = browser,
-        super(const []);
+  }) : _authRepository = authRepository,
+       _browser = browser,
+       super(const []);
 
   final AuthRepository _authRepository;
   final Browser _browser;

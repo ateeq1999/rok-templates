@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:api_client/api_client.dart';
 import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,6 +27,14 @@ import 'app/services/browser.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // The bundled font's licence (the OFL asks that it ship with the font),
+  // on the App's licence page.
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      AppTheme.fontFamily,
+    ], await rootBundle.loadString('fonts/inter/OFL.txt'));
+  });
+
   // HydratedBloc storage (persists bloc state across restarts).
   final storageDir = await getApplicationDocumentsDirectory();
   HydratedBloc.storage = await HydratedStorage.build(
@@ -39,8 +49,11 @@ Future<void> main() async {
   // the session store gives it the bearer token and hears when it expires.
   final authService = AuthService();
   final api = ApiClient(baseUrl: AppConfig.apiUrl, session: authService);
-  final authRepository =
-      AuthRepository(api, authService, apiUrl: AppConfig.apiUrl);
+  final authRepository = AuthRepository(
+    api,
+    authService,
+    apiUrl: AppConfig.apiUrl,
+  );
   final userRepository = UserRepository(api);
 
   runApp(

@@ -10,9 +10,10 @@ use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
 use axum::middleware::from_fn_with_state;
 use axum::routing::get;
-use axum_api::app::time_out;
 use serde_json::Value;
 use tower::ServiceExt;
+
+use axum_api::app::time_out;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 

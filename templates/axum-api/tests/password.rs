@@ -9,15 +9,16 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use axum::http::{Method, StatusCode};
-use axum_api::db::types::{AuthTokenPurpose, Role};
-use axum_api::features::auth::service::issue_token;
-use axum_api::shared::security::breach::BreachCheck;
 use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::{
     Database, PASSWORD, TestResult, call, call_with, mailed, mailed_token, register_verified, state,
 };
+
+use axum_api::db::types::{AuthTokenPurpose, Role};
+use axum_api::features::auth::service::issue_token;
+use axum_api::shared::security::breach::BreachCheck;
 
 const FORGOT: &str = "/api/v1/auth/password/forgot";
 const RESET: &str = "/api/v1/auth/password/reset";
@@ -450,27 +451,12 @@ async fn a_change_refuses_a_weak_or_breached_password() -> TestResult {
     db.drop().await
 }
 
-/// A write API key for the caller of `session`: the raw key, checked to
-/// work on `GET /users/me`.
-async fn api_key(pool: &PgPool, session: &str) -> Result<String, Box<dyn std::error::Error>> {
-    let body = Some(json!({"name": "ci", "scope": "write"}));
-    let answer = call(pool, Some(session), Method::POST, "/api/v1/api-keys", body).await?;
-    assert_eq!(answer.status, StatusCode::CREATED, "{}", answer.body);
-    let key = answer.body["key"].as_str().unwrap_or_default().to_owned();
-    let answer = call(pool, Some(&key), Method::GET, USERS_ME, None).await?;
-    assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
-    Ok(key)
-}
-
-const USERS_ME: &str = "/api/v1/users/me";
-
 #[tokio::test]
-async fn a_reset_revokes_api_keys_and_pending_two_factor_sign_ins() -> TestResult {
+async fn a_reset_spends_pending_two_factor_sign_ins() -> TestResult {
     let Some(db) = Database::fresh().await? else {
         return Ok(());
     };
-    let (id, session) = support::account(&db.pool, Role::User).await?;
-    let key = api_key(&db.pool, &session).await?;
+    let (id, _) = support::account(&db.pool, Role::User).await?;
     let mut conn = db.pool.acquire().await?;
     let pending = issue_token(
         &mut conn,
@@ -494,8 +480,6 @@ async fn a_reset_revokes_api_keys_and_pending_two_factor_sign_ins() -> TestResul
     let answer = call(&db.pool, None, Method::POST, RESET, body).await?;
     assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
 
-    let answer = call(&db.pool, Some(&key), Method::GET, USERS_ME, None).await?;
-    assert_eq!(answer.status, StatusCode::UNAUTHORIZED, "{}", answer.body);
     let body = Some(json!({"pending_token": pending.raw, "code": "123456"}));
     let answer = call(
         &db.pool,
@@ -507,6 +491,48 @@ async fn a_reset_revokes_api_keys_and_pending_two_factor_sign_ins() -> TestResul
     .await?;
     assert_eq!(answer.status, StatusCode::BAD_REQUEST, "{}", answer.body);
     assert_eq!(answer.code(), "invalid_token");
+    db.drop().await
+}
+// rok:module api-keys
+
+/// A write API key for the caller of `session`: the raw key, checked to
+/// work on `GET /users/me`.
+async fn api_key(pool: &PgPool, session: &str) -> Result<String, Box<dyn std::error::Error>> {
+    let body = Some(json!({"name": "ci", "scope": "write"}));
+    let answer = call(pool, Some(session), Method::POST, "/api/v1/api-keys", body).await?;
+    assert_eq!(answer.status, StatusCode::CREATED, "{}", answer.body);
+    let key = answer.body["key"].as_str().unwrap_or_default().to_owned();
+    let answer = call(pool, Some(&key), Method::GET, USERS_ME, None).await?;
+    assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+    Ok(key)
+}
+
+const USERS_ME: &str = "/api/v1/users/me";
+
+#[tokio::test]
+async fn a_reset_revokes_api_keys() -> TestResult {
+    let Some(db) = Database::fresh().await? else {
+        return Ok(());
+    };
+    let (id, session) = support::account(&db.pool, Role::User).await?;
+    let key = api_key(&db.pool, &session).await?;
+    let mut conn = db.pool.acquire().await?;
+    let link = issue_token(
+        &mut conn,
+        id.into(),
+        AuthTokenPurpose::PasswordReset,
+        TimeDelta::hours(1),
+        None,
+    )
+    .await?;
+    drop(conn);
+
+    let body = reset(&link.raw, NEW_PASSWORD);
+    let answer = call(&db.pool, None, Method::POST, RESET, body).await?;
+    assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+
+    let answer = call(&db.pool, Some(&key), Method::GET, USERS_ME, None).await?;
+    assert_eq!(answer.status, StatusCode::UNAUTHORIZED, "{}", answer.body);
     db.drop().await
 }
 
@@ -524,3 +550,4 @@ async fn a_change_keeps_api_keys() -> TestResult {
     assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
     db.drop().await
 }
+// rok:end-module

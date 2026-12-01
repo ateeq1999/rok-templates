@@ -7,8 +7,8 @@ part 'verify_email_state.dart';
 
 class VerifyEmailCubit extends Cubit<VerifyEmailState> {
   VerifyEmailCubit({required AuthRepository authRepository})
-      : _authRepository = authRepository,
-        super(const VerifyEmailInitial());
+    : _authRepository = authRepository,
+      super(const VerifyEmailInitial());
 
   final AuthRepository _authRepository;
 

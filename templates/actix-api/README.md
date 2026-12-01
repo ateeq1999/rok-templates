@@ -291,7 +291,10 @@ documents each one, the settings, sending real mail and adding a flow
   token goes to `POST /api/v1/auth/email/verify`; a signed-in user asks for
   a new link with `POST /api/v1/auth/email/verification/resend`. With
   `MAIL_TRANSPORT=log` (the default) the mail is logged, and
-  `RUST_LOG=debug` shows its body.
+  `RUST_LOG=debug` shows its body. `log` is for running locally: tests
+  read the queued mail through the memory transport (`MemoryMailer`,
+  `tests/support`'s `mailed`), as they would an SMS port built the same
+  way (the guide's "A provider that calls back" recipe).
 - **Sign-in with a provider.** `src/features/oidc/` signs people in with
   an OpenID provider such as Google (`GET /api/v1/auth/oidc/{provider}/start`),
   and lists, links and unlinks a signed-in account's identities under
@@ -323,10 +326,12 @@ documents each one, the settings, sending real mail and adding a flow
   (`{"token", "new_password"}`) sets the new password and lifts any lock. A
   signed-in user changes theirs with `POST /api/v1/auth/password/change`
   (`{"current_password", "new_password"}`) and gets a notice by mail. Both
-  sign every older session out. A reset also revokes every API key and any
-  pending two-factor sign-in (it recovers an account someone else may have
-  had); a change keeps the keys. `BREACH_CHECK=true` refuses passwords Have
-  I Been Pwned knows.
+  sign every older session out. A reset also spends any pending two-factor
+  sign-in (it recovers an account someone else may have had).
+  <!-- rok:module api-keys -->
+  A reset revokes every API key too; a change keeps the keys.
+  <!-- rok:end-module -->
+  `BREACH_CHECK=true` refuses passwords Have I Been Pwned knows.
 - **Email change.** `POST /api/v1/auth/email/change`
   (`{"current_password", "new_email"}`, `202`) mails a notice to the old
   address and, when the new one is free, a link to it;
@@ -346,6 +351,7 @@ documents each one, the settings, sending real mail and adding a flow
   response answers `avatar_url`, `/api/v1/avatars/<file>` or `null`,
   which anyone may fetch, cacheable for good (a new photo gets a new
   name).
+<!-- rok:module api-keys -->
 - **API keys.** `src/features/api_keys/`: `POST /api/v1/api-keys`
   (`{"name", "scope"?, "expires_in_days"?}`) answers a `rok_…` key once
   (only its prefix and SHA-256 are stored); `GET` lists the caller's
@@ -355,6 +361,7 @@ documents each one, the settings, sending real mail and adding a flow
   key only for `GET`, `HEAD` and `OPTIONS`. A key acts with its owner's
   role, an admin's included. At most 25 active keys (`409 conflict` past
   it); `expires_in_days` is 1 to 365.
+<!-- rok:end-module -->
 
 Every `/auth` route is limited to `AUTH_RATE_LIMIT` requests a minute per
 IP (`429` past it). A flow refusing a well-formed request answers `400`
@@ -395,6 +402,19 @@ the extractor, no rules: the guide's
 page has a recipe (staff roles, a member's role at a partner from the
 path, and a guard generic over the kind of partner), each rule backed by
 one read query in `queries/shared/`.
+
+### Signed webhooks
+
+A provider calling back (a payment settled, a parcel delivered) is let
+in by its signature, not a session: implement a `WebhookVerifier`
+(`src/shared/security/webhook.rs`) on a unit struct named after the
+provider, and take `SignedWebhook<V>` (`src/shared/auth.rs`) in the
+handler. It hands the handler the callback's headers and raw body once
+`V` accepts the signature, and answers `401` otherwise. `WebhookSecret`
+checks (and signs, for a test's fake) the Standard Webhooks scheme. The
+template ships no provider: the guide's
+[A provider that calls back](https://github.com/ateeq1999/rok-templates/blob/main/docs/guide/recipes/provider-callbacks.md)
+recipe adds one.
 
 ### Live updates
 
@@ -555,6 +575,32 @@ dbg_macro = "deny"
 print_stdout = "deny"
 ```
 
+## Your editor
+
+`.vscode/settings.json` (yours, at the workspace root) sets
+`"rust-analyzer.cargo.targetDir": true`:
+rust-analyzer builds in `target/rust-analyzer`, so it never holds the build
+lock `cargo test` waits on. Other editors take the same rust-analyzer
+setting, `cargo.targetDir = true`:
+
+- Neovim (`nvim-lspconfig`): `settings = { ["rust-analyzer"] = { cargo = { targetDir = true } } }`
+- Helix (`languages.toml`): `[language-server.rust-analyzer.config.cargo]` with `targetDir = true`
+- Zed (`settings.json`): `"lsp": { "rust-analyzer": { "initialization_options": { "cargo": { "targetDir": true } } } }`
+
+## The toolchain
+
+`rust-toolchain.toml` (at the project's root) pins the Rust release this
+project builds, lints and formats with, `clippy` and `rustfmt` included:
+the release its template's checks ran on, so a new lint reaches the
+project only when you move the pin. `rustup` installs it on the first
+`cargo` command, and CI installs the same one. `rust-version` in
+`Cargo.toml` stays the oldest Rust the project builds on.
+
+To move the pin, set `channel` to the new release, run the checks below
+and fix what the new lints find, and set the Dockerfile's `RUST_VERSION`
+to the same release (the image builds with it; `.dockerignore` leaves the
+pin file out).
+
 ## Checks
 
 ```sh
@@ -585,7 +631,8 @@ needs no database. The lints in `Cargo.toml` deny `unwrap`, `expect`,
   `src/shared/security/`, `src/shared/mail/`, `src/shared/storage/`,
   `src/shared/thumbnail.rs`, `src/shared/oidc/`,
   `src/features/mod.rs`, the hand-written
-  `src/features/{account,api_keys,auth,jobs,media,oidc,two_factor}/`,
+  `src/features/{account,auth,jobs,media,oidc,two_factor}/` and each
+  Module's (API keys),
   each feature's `service.rs` (business rules go there), `tests/`, and this README.
 - **Generated**: `migrations/` is the history — `rok gen --migration` (the
   workspace CLI) stages its pairs and refreshes `.rok-schema.json`; never
@@ -622,8 +669,8 @@ features follow.
   (`AuditLogEntryResponse`), served at `/audit-log`, read-only.
 - `[api.search]` and `[api.sort]` give the users list its `q` and
   `UserSort` (`created_at`, `email`).
-- `api_keys` is in the schema for a feature to come, `media` serves the
-  hand-written `media` feature, and
+- `media` serves the hand-written `media` feature, a Module's tables (API
+  keys) its own hand-written feature, and
   `auth_tokens` (single-use tokens), `totp_recovery_codes` (two-factor's
   recovery codes) for the account flows, and `jobs` (the job queue);
   none has a generated API (`[api] exclude`). `[api] include` is the
@@ -633,7 +680,9 @@ features follow.
 - `token_version` is bumped to sign an account out everywhere: a token
   carrying an older one is rejected.
 
-`tests/contract.rs` allows additions to a covered route: a new optional
+`tests/contract.rs` is a parity check with the axum starter, not a
+freeze: it is expected to grow entries as the project changes its own
+schema. It allows additions to a covered route: a new optional
 request property or query parameter (the `?permanent=` and list
 `sort`/`order` every generated API has among them) and a new response
 property, so a project grows the starter's routes instead of adding
@@ -642,18 +691,23 @@ a changed success status still fail. `KNOWN` lists the differences that
 remain, each with its reason: the account routes' answers, named
 `AccountResponse` and `NewAccountResponse` so they don't replace the
 `users` feature's `UserResponse` (utoipa keeps one schema per name;
-`tests/openapi_schemas.rs` fails when two collide).
+`tests/openapi_schemas.rs` fails when two collide). `KNOWN_SCHEMAS`
+marks a whole schema as the project's own, with its reason, so its
+differences are skipped in one line instead of a `KNOWN` entry each:
 
-## Coming next
+```rust
+const KNOWN_SCHEMAS: &[(&str, &str)] = &[("UserResponse", "users carry our own fields")];
+```
 
-Later releases port the rest of the axum starter as hand-written
-features on top of this one, for this template and the axum one:
+Both lists stay true: a `KNOWN` difference no longer found, or a
+`KNOWN_SCHEMAS` schema that no longer differs, fails the test until it is
+removed.
 
-- `api-keys` (create returning the key once, revoke, an unpaginated list),
-  with an `ApiKey` extractor;
-- avatars (`avatar_url`), stored through the `Storage` port;
-- `POST /users` with a password, and the business rules of `update` and
-  `remove` (not yourself, not the last admin), with their audit-log
-  entries.
+## Not ported yet
 
-OAuth, passkeys and QR sign-in are not planned.
+Neither this template nor the axum one has these yet: `POST /users`
+(an account made with a password), and the business rules of `update`
+and `remove` (not yourself, not the last admin) with their audit-log
+entries. API keys and avatars, once listed here, are in both.
+Sign-in with an OpenID provider is the `oidc` feature (see Accounts);
+passkeys and QR sign-in are not planned.

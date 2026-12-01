@@ -55,14 +55,18 @@ Widget _buildSut({
               providers: [
                 BlocProvider<AuthBloc>.value(value: authBloc),
                 BlocProvider<SignInCubit>.value(value: cubit),
-                BlocProvider<ContinueWithCubit>.value(value: NoProvidersCubit()),
+                BlocProvider<ContinueWithCubit>.value(
+                  value: NoProvidersCubit(),
+                ),
               ],
               child: const SignInView(),
             ),
           ),
           GoRoute(path: '/sign-up', builder: (_, _) => const Scaffold()),
           GoRoute(
-              path: '/forgot-password', builder: (_, _) => const Scaffold()),
+            path: '/forgot-password',
+            builder: (_, _) => const Scaffold(),
+          ),
           GoRoute(path: '/home', builder: (_, _) => const Scaffold()),
         ],
       ),
@@ -84,7 +88,8 @@ void main() {
   group('SignInView — form field rendering', () {
     testWidgets('displays email TextFormField', (tester) async {
       await tester.pumpWidget(
-          _buildSut(cubit: mockCubit, authBloc: mockAuthBloc));
+        _buildSut(cubit: mockCubit, authBloc: mockAuthBloc),
+      );
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(TextFormField, 'Email'), findsOneWidget);
@@ -92,7 +97,8 @@ void main() {
 
     testWidgets('displays password TextFormField', (tester) async {
       await tester.pumpWidget(
-          _buildSut(cubit: mockCubit, authBloc: mockAuthBloc));
+        _buildSut(cubit: mockCubit, authBloc: mockAuthBloc),
+      );
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(TextFormField, 'Password'), findsOneWidget);
@@ -100,7 +106,8 @@ void main() {
 
     testWidgets('displays Sign In ElevatedButton', (tester) async {
       await tester.pumpWidget(
-          _buildSut(cubit: mockCubit, authBloc: mockAuthBloc));
+        _buildSut(cubit: mockCubit, authBloc: mockAuthBloc),
+      );
       await tester.pumpAndSettle();
 
       expect(
@@ -114,7 +121,8 @@ void main() {
 
     testWidgets('displays Forgot Password link', (tester) async {
       await tester.pumpWidget(
-          _buildSut(cubit: mockCubit, authBloc: mockAuthBloc));
+        _buildSut(cubit: mockCubit, authBloc: mockAuthBloc),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Forgot Password?'), findsOneWidget);
@@ -122,7 +130,8 @@ void main() {
 
     testWidgets('displays Sign Up link', (tester) async {
       await tester.pumpWidget(
-          _buildSut(cubit: mockCubit, authBloc: mockAuthBloc));
+        _buildSut(cubit: mockCubit, authBloc: mockAuthBloc),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text("Don't have an account?"), findsOneWidget);
@@ -131,7 +140,8 @@ void main() {
 
     testWidgets('displays password visibility toggle icon', (tester) async {
       await tester.pumpWidget(
-          _buildSut(cubit: mockCubit, authBloc: mockAuthBloc));
+        _buildSut(cubit: mockCubit, authBloc: mockAuthBloc),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.visibility_off), findsOneWidget);
@@ -139,7 +149,8 @@ void main() {
 
     testWidgets('displays AppBar with Sign In title', (tester) async {
       await tester.pumpWidget(
-          _buildSut(cubit: mockCubit, authBloc: mockAuthBloc));
+        _buildSut(cubit: mockCubit, authBloc: mockAuthBloc),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(AppBar), findsOneWidget);

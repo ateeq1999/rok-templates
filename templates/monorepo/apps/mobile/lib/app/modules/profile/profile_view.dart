@@ -59,15 +59,21 @@ class ProfileView extends StatelessWidget {
                         title: const Text('Name'),
                         subtitle: Text(user?.displayName ?? ''),
                         trailing: const Icon(Icons.edit),
-                        onTap: () => _showEditNameDialog(context, cubit,
-                            user?.displayName ?? ''),
+                        onTap: () => _showEditNameDialog(
+                          context,
+                          cubit,
+                          user?.displayName ?? '',
+                        ),
                       ),
                       ListTile(
                         title: const Text('Email'),
                         subtitle: Text(user?.email ?? ''),
                         trailing: (user?.emailVerified ?? false)
-                            ? const Icon(Icons.verified,
-                                color: Colors.green, size: 20)
+                            ? const Icon(
+                                Icons.verified,
+                                color: Colors.green,
+                                size: 20,
+                              )
                             : TextButton(
                                 onPressed: cubit.resendVerification,
                                 child: const Text('Verify'),
@@ -82,12 +88,14 @@ class ProfileView extends StatelessWidget {
                           children: [
                             if (user.totpEnabled)
                               Chip(
-                                avatar: const Icon(Icons.shield_outlined,
-                                    size: 16),
+                                avatar: const Icon(
+                                  Icons.shield_outlined,
+                                  size: 16,
+                                ),
                                 label: const Text('2FA Enabled'),
-                                backgroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .primaryContainer,
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.primaryContainer,
                               )
                             else
                               const Chip(
@@ -97,12 +105,13 @@ class ProfileView extends StatelessWidget {
                             if (user.role == Role.admin)
                               Chip(
                                 avatar: const Icon(
-                                    Icons.admin_panel_settings_outlined,
-                                    size: 16),
+                                  Icons.admin_panel_settings_outlined,
+                                  size: 16,
+                                ),
                                 label: const Text('Admin'),
-                                backgroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .tertiaryContainer,
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.tertiaryContainer,
                               ),
                           ],
                         ),
@@ -116,7 +125,10 @@ class ProfileView extends StatelessWidget {
   }
 
   void _showEditNameDialog(
-      BuildContext context, ProfileCubit cubit, String currentName) {
+    BuildContext context,
+    ProfileCubit cubit,
+    String currentName,
+  ) {
     final textController = TextEditingController(text: currentName);
     showDialog<void>(
       context: context,

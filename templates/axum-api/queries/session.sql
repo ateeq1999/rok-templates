@@ -9,6 +9,7 @@
 SELECT token_version, is_active, role
 FROM users
 WHERE id = $1 AND deleted_at IS NULL;
+-- rok:module api-keys
 
 -- name: ApiKeySession :maybe_one
 -- What `AuthUser` checks for a request sending an API key: the key whose
@@ -25,3 +26,4 @@ WHERE k.key_hash = $1 AND u.deleted_at IS NULL;
 UPDATE api_keys
 SET last_used_at = now()
 WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute');
+-- rok:end-module

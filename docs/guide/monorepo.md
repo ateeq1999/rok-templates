@@ -34,6 +34,7 @@ project:
 my-shop/
   Cargo.toml       the root workspace: apps/api, apps/desktop, clients/rust
   Cargo.lock
+  package.json     scripts only: dev:web, dev:api, test:web
   rok.toml         the Apps rok gen regenerates, the contract, the Clients
   AGENTS.md
   README.md        how to run and check each App
@@ -51,19 +52,28 @@ my-shop/
 There is no JavaScript monorepo tool: `apps/web` is a plain bun project,
 and the root `Cargo.toml` holds only the Rust members.
 
+Each App runs from the root, whatever the shell's directory inside the
+project. The root `package.json` holds scripts only, with no workspaces
+and no dependencies: `bun run dev:web` starts the web App's dev server,
+`bun run test:web` runs its tests, and `bun run dev:api` is `cargo run -p
+my-shop-api`. The root `Cargo.toml`'s `default-members = ["apps/api"]`
+makes a bare `cargo run` (or `cargo build`, `cargo test`) there act on the
+API alone; `cargo test --workspace` checks every Rust member, the desktop
+App and the Rust Client among them.
+
 ## The Apps
 
 | App | What it is | Run it | Its checks |
 | --- | --- | --- | --- |
-| `apps/api` | The `axum` template file for file (`tests/template_drift.rs` checks it), plus the contract's export (`examples/openapi.rs`) and the tests that drive it through `clients/rust` (`tests/client/`). Every other page of this guide is about it. | `cargo run -p my-shop-api` from the root | `cargo test -p my-shop-api` (with `DATABASE_URL`, exported or in `apps/api/.env`; without it the database tests print a note and pass, except in CI, where they fail) |
-| `apps/web` | TanStack Start (React, TypeScript, shadcn/ui), on `clients/ts`. | `bun install --frozen-lockfile`, then `bun run dev` in `apps/web` | `bun run typecheck`, `bun run test` |
+| `apps/api` | Its framework's single-app template file for file (`axum`'s by default, `actix`'s for `-w actix_web`: the catalog draws it from that template, so nothing is kept twice), plus the contract's export (`examples/openapi.rs`) and the tests that drive it through `clients/rust` (`tests/client/`). Every other page of this guide is about it. | `cargo run` (or `bun run dev:api`) from the root | `cargo test -p my-shop-api` (with `DATABASE_URL`, exported or in `apps/api/.env`; without it the database tests print a note and pass, except in CI, where they fail) |
+| `apps/web` | TanStack Start (React, TypeScript, shadcn/ui), on `clients/ts`. | `bun install --frozen-lockfile` in `apps/web`, then `bun run dev:web` from the root (or `bun run dev` in `apps/web`) | `bun run typecheck`, `bun run test` (`bun run test:web` from the root) |
 | `apps/desktop` | rok-ui's bloc-http starter on GPUI, imported at rok-ui 0.9.1, its data layer on `clients/rust`. | `cargo run -p my-shop-desktop` from the root | `cargo test -p my-shop-desktop` |
 | `apps/mobile` | Flutter (`flutter_bloc`, `go_router`) for iOS and Android, on `clients/dart`. | `flutter pub get`, then `flutter run` in `apps/mobile` | `flutter analyze`, `flutter test` |
 
 The API listens on `127.0.0.1:8080` (its `BIND_ADDR`), and every App calls
 it there by default:
 
-- the web dev server (port 3001) forwards `/api` and `/health` to it;
+- the web dev server (`127.0.0.1:3001`) forwards `/api` and `/health` to it;
   `API_PROXY_TARGET` points it elsewhere (`apps/web/.env.example`);
 - the desktop App reads `ROK_API_URL`;
 - the mobile App reads `API_URL` from a `--dart-define`, or from a `.env`
@@ -195,6 +205,41 @@ exports nor writes.
 
 The web, desktop and mobile Apps have no generated code of their own, so
 `[apps]` does not list them; they change only through their Clients.
+
+## Modules
+
+A **Module** is a ready-made product surface of the template, its routes,
+data and screens across the Apps, that a project can leave out when it is
+made (workspace ADR 0033). The first is `api-keys`: the API's
+`features/api_keys/`, its key check (`shared/security/api_key.rs`), its
+schema file and migration (`0004_api_keys`), its tests, and the web App's
+API keys screen. Capabilities (mail, storage, jobs) are not Modules: they
+have no routes or screens and ship in every project.
+
+`rok init my-app --template monorepo --without api-keys` makes the project
+without it, from the rok release that reads Modules from this catalog. The
+rest compiles and passes its tests: outside a Module's own files, its lines
+sit only inside its fences, in each file's comment syntax:
+
+<!-- source: templates/axum-api/src/app/router.rs -->
+```rust
+use crate::features::{account, auth, jobs, live, media, oidc, two_factor};
+// rok:module api-keys
+use crate::features::api_keys;
+// rok:end-module
+```
+
+Leaving the Module out drops its files and its fences; a project that keeps
+it keeps the fences, so a later command can still tell what belongs to it.
+A fence is not an Integration point (`rok:point`). The files a tool writes,
+the API document, the Clients and the web App's route tree, can't hold a
+fence: `init` writes them again after leaving a Module out.
+
+To change a Module, keep its code in its own files and its wiring inside
+its fences: `src/catalog.rs` declares each Module's own files, the fences
+say where its wiring is, its tests check that every fence names a
+Module, whatever the framework, and the gates build the
+template with every Module kept and with every Module left out.
 
 ## What is hidden, and why
 

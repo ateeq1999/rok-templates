@@ -6,6 +6,7 @@ abstract class AppRoutes {
   static const resetPassword = '/reset-password';
   static const verifyEmail = '/verify-email';
   static const twoFactor = '/two-factor';
+
   /// Where a sign-in (or a link) with a provider comes back: the deep link
   /// `<APP_SCHEME>://auth/oidc?…`.
   static const oidc = '/auth/oidc';

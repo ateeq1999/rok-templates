@@ -4,9 +4,10 @@
 
 use std::sync::Arc;
 
+use rok_ui::prelude::*;
+
 use desktop::data::providers::api::Api;
 use desktop::data::providers::token_store::KeychainTokenStore;
-use rok_ui::prelude::*;
 
 /// Where `apps/api` listens by default (its `BIND_ADDR`), when `ROK_API_URL` is unset.
 const API_URL: &str = "http://127.0.0.1:8080";

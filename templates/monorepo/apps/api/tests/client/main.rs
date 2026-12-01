@@ -10,15 +10,13 @@ mod support;
 mod accounts;
 mod admin;
 mod files;
+// rok:module api-keys
 mod keys;
+// rok:end-module
+mod server;
 mod two_factor;
 
-use std::sync::Arc;
-
 use api_client::{Client, CredentialsDto, LoginResponse, VerifyEmailDto};
-use axum_api::app::serve_as;
-use axum_api::config::AppRole;
-use axum_api::shared::mail::MemoryMailer;
 use support::{Database, TestResult, mailed, mailed_token, state_with};
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
@@ -48,10 +46,7 @@ impl Api {
         let listener = TcpListener::bind("127.0.0.1:0").await?;
         let address = listener.local_addr()?;
         let (stop, stopped) = oneshot::channel::<()>();
-        let mailer = Arc::new(MemoryMailer::default());
-        let server = tokio::spawn(serve_as(AppRole::Web, listener, state, mailer, async {
-            let _ = stopped.await;
-        }));
+        let server = server::serve(listener, state, stopped)?;
         Ok(Some(Api {
             client: Client::new(format!("http://{address}")),
             db,

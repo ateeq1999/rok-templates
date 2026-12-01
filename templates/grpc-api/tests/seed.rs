@@ -4,12 +4,13 @@
 
 mod support;
 
+use sqlx::PgPool;
+use support::{Database, TestResult};
+
 use grpc_api::app::seed::{self, ADMIN_EMAIL, USER_EMAIL};
 use grpc_api::db::queries::auth::find_login;
 use grpc_api::db::types::Role;
 use grpc_api::shared::security::password;
-use sqlx::PgPool;
-use support::{Database, TestResult};
 
 /// Whether `email`'s live account is verified and active, has `role`, and
 /// takes `password`.

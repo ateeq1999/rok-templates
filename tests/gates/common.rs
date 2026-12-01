@@ -31,6 +31,22 @@ pub(crate) fn cargo(dir: &Path, args: &[&str]) -> Command {
     command
 }
 
+/// [`cargo`], building in a target directory of its own,
+/// `target/fixture-target-<name>`. A gate needs one when its project
+/// shares a package name with another gate's but not its sources (a
+/// recipe's edits, a Module left out, another framework): cargo names a
+/// path package's build by its path inside the workspace, so in the shared
+/// directory the builds would overwrite each other's while the gates run
+/// at once.
+pub(crate) fn cargo_in(name: &str, dir: &Path, args: &[&str]) -> Command {
+    let mut command = cargo(dir, args);
+    command.env(
+        "CARGO_TARGET_DIR",
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("target/fixture-target-{name}")),
+    );
+    command
+}
+
 /// A path the way `rok sqlc` prints one outside the current directory: `/`
 /// as the separator on every platform.
 pub(crate) fn shown(path: &Path) -> String {

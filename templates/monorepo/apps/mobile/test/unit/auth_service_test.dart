@@ -52,10 +52,12 @@ void main() {
       'AuthStarted emits Loading then Authenticated when token + user stored',
       build: () => AuthBloc(authService: mockAuthService),
       setUp: () {
-        when(() => mockAuthService.getToken())
-            .thenAnswer((_) async => 'stored-token');
-        when(() => mockAuthService.getUser())
-            .thenAnswer((_) async => _testUser);
+        when(
+          () => mockAuthService.getToken(),
+        ).thenAnswer((_) async => 'stored-token');
+        when(
+          () => mockAuthService.getUser(),
+        ).thenAnswer((_) async => _testUser);
       },
       act: (bloc) => bloc.add(const AuthStarted()),
       expect: () => [isA<AuthLoading>(), isA<AuthAuthenticated>()],
@@ -87,12 +89,13 @@ void main() {
       'emits Loading then Success on valid credentials',
       build: () => SignInCubit(authRepository: mockRepository),
       setUp: () {
-        when(() => mockRepository.signIn(
-              email: any(named: 'email'),
-              password: any(named: 'password'),
-            )).thenAnswer(
-          (_) async =>
-              SignedIn(token: 'new-token', user: _testUser),
+        when(
+          () => mockRepository.signIn(
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer(
+          (_) async => SignedIn(token: 'new-token', user: _testUser),
         );
       },
       act: (cubit) =>
@@ -109,10 +112,12 @@ void main() {
       'emits Loading then Failure when repository throws',
       build: () => SignInCubit(authRepository: mockRepository),
       setUp: () {
-        when(() => mockRepository.signIn(
-              email: any(named: 'email'),
-              password: any(named: 'password'),
-            )).thenThrow(Exception('Network error'));
+        when(
+          () => mockRepository.signIn(
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+          ),
+        ).thenThrow(Exception('Network error'));
       },
       act: (cubit) =>
           cubit.signIn(email: 'bad@example.com', password: 'wrongpass'),
@@ -132,17 +137,22 @@ void main() {
       'asks for the second step when the account has two-factor on',
       build: () => SignInCubit(authRepository: mockRepository),
       setUp: () {
-        when(() => mockRepository.signIn(
-              email: any(named: 'email'),
-              password: any(named: 'password'),
-            )).thenAnswer((_) async => const TwoFactorRequired('pending-1'));
+        when(
+          () => mockRepository.signIn(
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer((_) async => const TwoFactorRequired('pending-1'));
       },
       act: (cubit) =>
           cubit.signIn(email: 'ada@example.com', password: 'password123'),
       expect: () => [
         isA<SignInLoading>(),
-        isA<SignInTwoFactorRequired>()
-            .having((s) => s.pendingToken, 'pendingToken', 'pending-1'),
+        isA<SignInTwoFactorRequired>().having(
+          (s) => s.pendingToken,
+          'pendingToken',
+          'pending-1',
+        ),
       ],
     );
   });
@@ -159,12 +169,12 @@ void main() {
         pendingToken: 'pending-1',
       ),
       setUp: () {
-        when(() => mockRepository.verifyTwoFactor(
-              pendingToken: 'pending-1',
-              code: '123456',
-            )).thenAnswer(
-          (_) async => SignedIn(user: _testUser, token: 'tok-2'),
-        );
+        when(
+          () => mockRepository.verifyTwoFactor(
+            pendingToken: 'pending-1',
+            code: '123456',
+          ),
+        ).thenAnswer((_) async => SignedIn(user: _testUser, token: 'tok-2'));
       },
       act: (cubit) => cubit.verify(code: '123456'),
       expect: () => [

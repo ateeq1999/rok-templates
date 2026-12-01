@@ -1,12 +1,13 @@
 //! `UsersBloc`: the users list, a page at a time, with a fake repository.
 
 use super::fake::{user, FakeUsersRepository};
-use desktop::features::users::bloc::users_bloc::UsersBloc;
-use desktop::features::users::bloc::users_event::UsersEvent;
-use desktop::features::users::bloc::users_state::{UsersState, UsersStatus};
 use rok_ui::bloc::test;
 use rok_ui::http::ApiError;
 use std::sync::Arc;
+
+use desktop::features::users::bloc::users_bloc::UsersBloc;
+use desktop::features::users::bloc::users_event::UsersEvent;
+use desktop::features::users::bloc::users_state::{UsersState, UsersStatus};
 
 fn bloc(repository: FakeUsersRepository) -> UsersBloc {
     UsersBloc::new(Arc::new(repository))

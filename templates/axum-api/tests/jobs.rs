@@ -10,9 +10,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use axum_api::shared::jobs::{Background, Enqueue, Job, JobError, Queue, Schedule, Worker};
 use serde::{Deserialize, Serialize};
 use support::{Database, TestResult};
+
+use axum_api::shared::jobs::{Background, Enqueue, Job, JobError, Queue, Schedule, Worker};
 
 /// What the test jobs did: the labels they ran with, in order.
 type Log = Arc<Mutex<Vec<String>>>;
