@@ -4,7 +4,8 @@ One backend, a web app, a desktop app and a mobile app sharing one API
 contract (workspace ADRs 0027 and 0031). The Apps `rok sqlc init
 --template monorepo` scaffolds:
 
-- `apps/api/` — the axum API, the `axum` template file for file. Its own
+- `apps/api/` — the API, its framework's single-app template file for
+  file (axum's by default; `rok init -w actix_web` builds actix-web's). Its own
   README is its reference; see it there.
 - `apps/web/` — the web app: TanStack Start (React, TypeScript), run with
   plain bun (no JS monorepo tool). It talks to `apps/api` through the

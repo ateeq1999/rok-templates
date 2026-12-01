@@ -148,12 +148,14 @@ work:
   `body::hold` in `from_request` and opens it once the caller is let in.
   A wrong `Content-Type` or an over-limit `Content-Length` is still
   answered first.
+<!-- rok:module api-keys -->
 - **API keys.** `features/api_keys/` makes, lists and revokes keys
   (`queries/api_keys.sql`); `shared/auth.rs` checks a presented one
   with `shared/security/api_key.rs` (`queries/session.sql`), and
   `AuthUser::credential` says whether the caller sent a key. A route
   only a session may use goes under `api_key::SESSION_ONLY`. A key acts
   with its owner's role; a password reset revokes them all.
+<!-- rok:end-module -->
 - **Sessions.** A change that must sign a user out bumps
   `users.token_version` (a reset, a password change, turning two-factor
   off); disabling sets `is_active = false`. `AuthUser`

@@ -24,7 +24,7 @@ use crate::common::{self, cargo};
 use crate::rok_data_sqlc;
 
 /// The monorepo template's directory.
-fn template_dir() -> PathBuf {
+pub(crate) fn template_dir() -> PathBuf {
     common::template_dir("monorepo")
 }
 
@@ -140,11 +140,11 @@ fn generated_files(root: &Path) -> Result<BTreeMap<PathBuf, String>> {
 }
 
 /// The drift between the generated files under `sub` of the project and
-/// of the template, each a line; with `ROK_DATA_SQLC_UPDATE_EXPECTED` set,
-/// the template's are rewritten instead, and there is none.
-fn drift_under(project: &Path, sub: &str) -> Result<Vec<String>> {
+/// those checked in under `checked_in`; with `ROK_DATA_SQLC_UPDATE_EXPECTED`
+/// set, the checked-in ones are rewritten instead, and there is none.
+fn drift_under(project: &Path, sub: &str, checked_in: &Path) -> Result<Vec<String>> {
     let generated = generated_files(&project.join(sub))?;
-    let template = template_dir().join(sub);
+    let template = checked_in.to_path_buf();
     let checked_in = generated_files(&template)?;
     if std::env::var_os("ROK_DATA_SQLC_UPDATE_EXPECTED").is_some() {
         for path in checked_in
@@ -203,10 +203,28 @@ fn monorepo_template_checks_in_what_generation_writes() -> Result<()> {
             generated.keys()
         );
     }
-    let mut drift = drift_under(project.path(), "apps/api")?;
-    drift.extend(drift_under(project.path(), "clients/ts")?);
-    drift.extend(drift_under(project.path(), "clients/dart")?);
-    drift.extend(drift_under(project.path(), "clients/rust")?);
+    // The api App's generated files are the axum template's: the catalog
+    // draws the App from it.
+    let mut drift = drift_under(
+        project.path(),
+        "apps/api",
+        &common::template_dir("axum-api"),
+    )?;
+    drift.extend(drift_under(
+        project.path(),
+        "clients/ts",
+        &template_dir().join("clients/ts"),
+    )?);
+    drift.extend(drift_under(
+        project.path(),
+        "clients/dart",
+        &template_dir().join("clients/dart"),
+    )?);
+    drift.extend(drift_under(
+        project.path(),
+        "clients/rust",
+        &template_dir().join("clients/rust"),
+    )?);
     ensure!(
         drift.is_empty(),
         "templates/monorepo drifted from its generation (regenerate with ROK_DATA_SQLC_UPDATE_EXPECTED=1):\n  {}",

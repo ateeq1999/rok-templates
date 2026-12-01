@@ -10,9 +10,25 @@ are this file's `## [X.Y.Z]` section.
 
 **Added**
 
+- The monorepo's API App by framework (starter-feedback ticket 02): the
+  catalog draws `apps/api` from a framework's single-app template instead
+  of a hand-kept copy of axum's. `catalog::frameworks("monorepo")` lists
+  `axum` (the default) and `actix_web`; `catalog::files_for(template,
+  framework)` and `catalog::files_with(template, framework, without)` give
+  a project's files built with one, and refuse a framework the template
+  has none of, or one asked of a single-app template, naming the template
+  to use (`WithoutError::UnknownFramework`, `WithoutError::SingleApp`).
+  `catalog::files("monorepo")` is axum's build, as before.
+  `templates/monorepo/apps/api` now holds only what the Monorepo adds to
+  the App, and `templates/monorepo/frameworks/<template>/` what differs by
+  framework (the root `Cargo.lock`, `tests/openapi_artifact.rs`, the
+  server `tests/client/` starts). The actix template's api-keys wiring is
+  fenced as axum's is, so either build can leave the Module out; a
+  Module's wiring is wherever its fences are (`ModuleApp::wiring` is
+  gone). A new gate builds the monorepo with actix-web.
 - Modules (starter-feedback ticket 04, workspace ADR 0033): the catalog
   declares a Template's Modules (`catalog::modules`, `Template::modules`:
-  each one's files and wiring files per App, and the Modules it needs),
+  each one's own files per App, and the Modules it needs),
   and `catalog::files_without(template, &["api-keys"])` gives the files a
   project gets with Modules left out, beside `catalog::files`. It refuses
   an unknown Module or one a kept Module needs (`WithoutError`), and
@@ -245,6 +261,22 @@ installing the `rok` release.
 
 **Added**
 
+- The monorepo's API App by framework (starter-feedback ticket 02): the
+  catalog draws `apps/api` from a framework's single-app template instead
+  of a hand-kept copy of axum's. `catalog::frameworks("monorepo")` lists
+  `axum` (the default) and `actix_web`; `catalog::files_for(template,
+  framework)` and `catalog::files_with(template, framework, without)` give
+  a project's files built with one, and refuse a framework the template
+  has none of, or one asked of a single-app template, naming the template
+  to use (`WithoutError::UnknownFramework`, `WithoutError::SingleApp`).
+  `catalog::files("monorepo")` is axum's build, as before.
+  `templates/monorepo/apps/api` now holds only what the Monorepo adds to
+  the App, and `templates/monorepo/frameworks/<template>/` what differs by
+  framework (the root `Cargo.lock`, `tests/openapi_artifact.rs`, the
+  server `tests/client/` starts). The actix template's api-keys wiring is
+  fenced as axum's is, so either build can leave the Module out; a
+  Module's wiring is wherever its fences are (`ModuleApp::wiring` is
+  gone). A new gate builds the monorepo with actix-web.
 - The `grpc` template (`templates/grpc-api/`, workspace ADR 0030): the axum
   template's schema generated with `framework = "grpc"` (engine ADR 0028),
   a `.proto` per Resource under `proto/` and a tonic service per feature,
@@ -332,6 +364,22 @@ rok-data's `crates/rok-templates` after 0.5.0.
 
 **Added**
 
+- The monorepo's API App by framework (starter-feedback ticket 02): the
+  catalog draws `apps/api` from a framework's single-app template instead
+  of a hand-kept copy of axum's. `catalog::frameworks("monorepo")` lists
+  `axum` (the default) and `actix_web`; `catalog::files_for(template,
+  framework)` and `catalog::files_with(template, framework, without)` give
+  a project's files built with one, and refuse a framework the template
+  has none of, or one asked of a single-app template, naming the template
+  to use (`WithoutError::UnknownFramework`, `WithoutError::SingleApp`).
+  `catalog::files("monorepo")` is axum's build, as before.
+  `templates/monorepo/apps/api` now holds only what the Monorepo adds to
+  the App, and `templates/monorepo/frameworks/<template>/` what differs by
+  framework (the root `Cargo.lock`, `tests/openapi_artifact.rs`, the
+  server `tests/client/` starts). The actix template's api-keys wiring is
+  fenced as axum's is, so either build can leave the Module out; a
+  Module's wiring is wherever its fences are (`ModuleApp::wiring` is
+  gone). A new gate builds the monorepo with actix-web.
 - The `monorepo` template (rok-data's workspace ADR 0027): an axum API
   with web (TanStack Start), mobile (Flutter) and desktop (GPUI, ADR
   0031) Apps and the generated `clients/ts`, `clients/dart` and

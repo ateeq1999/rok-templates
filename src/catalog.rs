@@ -48,12 +48,44 @@ pub struct Template {
     /// The files a tool writes from the others, which `init` regenerates
     /// after it leaves a Module out, since they can't hold a fence.
     pub regenerated: &'static [Regenerated],
+    /// The frameworks a Monorepo template's API App can be built with, the
+    /// default first; none for a single-app template, which is its
+    /// framework's.
+    pub frameworks: &'static [Framework],
 }
+
+/// A framework a Monorepo template's API App can be built with. The App is
+/// drawn from the framework's single-app template, so no API is kept
+/// twice: that template's files, but those the Monorepo keeps at its root
+/// (the lock file, CI, the toolchain pin, the editor settings), under
+/// `apps/api/`, with the Monorepo's own files over them
+/// ([`crate::compose`]).
+#[derive(Debug, Clone, Copy)]
+pub struct Framework {
+    /// The name `init -w` (`--api-framework`) takes, such as `actix_web`.
+    pub name: &'static str,
+    /// The single-app template the API App is drawn from, by name.
+    pub template: &'static str,
+}
+
+/// The monorepo template's frameworks: axum, its default, and actix-web.
+const MONOREPO_FRAMEWORKS: &[Framework] = &[
+    Framework {
+        name: "axum",
+        template: "axum",
+    },
+    Framework {
+        name: "actix_web",
+        template: "actix",
+    },
+];
 
 /// A Module: a ready-made product surface of a Template (its routes, data
 /// and screens across the Apps) that `init` can leave out (workspace ADR
 /// 0033). Leaving it out drops its own files and its fences
-/// ([`crate::module`]) in its wiring files; nothing else refers to it.
+/// ([`crate::module`]), wherever its wiring sits; nothing else refers to
+/// it. The fences say where its wiring is, so a Module reads the same
+/// whichever framework the API App is built with.
 #[derive(Debug, Clone, Copy)]
 pub struct Module {
     /// The name `--without` takes, such as `api-keys`.
@@ -65,16 +97,14 @@ pub struct Module {
     pub needs: &'static [&'static str],
 }
 
-/// What one Module is in one App: its own files and the files holding its
-/// wiring, by their paths under the App's directory.
+/// What one Module is in one App: its own files, by their paths under the
+/// App's directory.
 #[derive(Debug, Clone, Copy)]
 pub struct ModuleApp {
     /// The [`App`]'s name.
     pub app: &'static str,
     /// Its own files, dropped whole. A path ending in `/` is a directory.
     pub files: &'static [&'static str],
-    /// Its wiring files: each holds the Module's `rok:module` fences.
-    pub wiring: &'static [&'static str],
 }
 
 /// Files a tool writes, which `init` writes again after leaving a Module
@@ -128,34 +158,12 @@ const MONOREPO_MODULES: &[Module] = &[Module {
                 "tests/api_keys.rs",
                 "tests/client/keys.rs",
             ],
-            wiring: &[
-                "AGENTS.md",
-                "README.md",
-                "queries/auth.sql",
-                "queries/session.sql",
-                "rok-data-sqlc.toml",
-                "src/app/router.rs",
-                "src/app/state.rs",
-                "src/features/auth/service.rs",
-                "src/features/mod.rs",
-                "src/openapi.rs",
-                "src/shared/auth.rs",
-                "src/shared/security/headers.rs",
-                "src/shared/security/mod.rs",
-                "tests/client/main.rs",
-                "tests/contract.rs",
-                "tests/password.rs",
-            ],
         },
         ModuleApp {
             app: "web",
             files: &[
                 "src/features/api-keys/",
                 "src/routes/_app/settings/api-keys.tsx",
-            ],
-            wiring: &[
-                "src/lib/__tests__/client.test.ts",
-                "src/routes/_app/settings/route.tsx",
             ],
         },
     ],
@@ -214,6 +222,7 @@ pub const TEMPLATES: &[Template] = &[
         apps: &[],
         modules: &[],
         regenerated: &[],
+        frameworks: &[],
     },
     Template {
         name: "axum",
@@ -221,6 +230,7 @@ pub const TEMPLATES: &[Template] = &[
         apps: &[],
         modules: &[],
         regenerated: &[],
+        frameworks: &[],
     },
     Template {
         name: "grpc",
@@ -228,6 +238,7 @@ pub const TEMPLATES: &[Template] = &[
         apps: &[],
         modules: &[],
         regenerated: &[],
+        frameworks: &[],
     },
     Template {
         name: "monorepo",
@@ -235,6 +246,7 @@ pub const TEMPLATES: &[Template] = &[
         apps: MONOREPO_APPS,
         modules: MONOREPO_MODULES,
         regenerated: MONOREPO_REGENERATED,
+        frameworks: MONOREPO_FRAMEWORKS,
     },
 ];
 
@@ -250,14 +262,57 @@ pub fn template(name: &str) -> Option<&'static Template> {
     TEMPLATES.iter().find(|template| template.name == name)
 }
 
-/// The embedded files of the template `name` — every file but a build
-/// directory's, sorted by path — or `None` when the catalog names no such
-/// template.
+/// The files of the template `name` — every file but a build directory's,
+/// sorted by path — or `None` when the catalog names no such template. A
+/// Monorepo template's are its default framework's ([`files_for`]).
 #[must_use]
 pub fn files(name: &str) -> Option<&'static [File]> {
-    template(name)
-        .and_then(|template| crate::find(template.dir))
-        .map(|embedded| embedded.files)
+    let template = template(name)?;
+    match template.frameworks.first() {
+        Some(framework) => crate::compose::files(template.name, framework.name),
+        None => crate::find(template.dir).map(|embedded| embedded.files),
+    }
+}
+
+/// The frameworks the Monorepo template `name`'s API App can be built
+/// with, the default first: none for a single-app template, or for no
+/// such template.
+#[must_use]
+pub fn frameworks(name: &str) -> &'static [Framework] {
+    template(name).map_or(&[], |template| template.frameworks)
+}
+
+/// The files of the Monorepo template `name` with its API App built with
+/// `framework` (a [`Framework::name`], such as `actix_web`), sorted by
+/// path.
+///
+/// # Errors
+///
+/// No template `name`; a single-app template, which is its own
+/// framework's ([`WithoutError::SingleApp`] names the template to use
+/// instead); or a framework the template has none of.
+pub fn files_for(name: &str, framework: &str) -> Result<&'static [File], WithoutError> {
+    let template = template(name).ok_or_else(|| WithoutError::UnknownTemplate {
+        template: name.to_owned(),
+    })?;
+    if template.frameworks.is_empty() {
+        let instead = TEMPLATES
+            .iter()
+            .flat_map(|template| template.frameworks)
+            .find(|known| known.name == framework)
+            .map(|known| known.template)
+            .filter(|instead| *instead != template.name);
+        return Err(WithoutError::SingleApp {
+            template: template.name,
+            framework: framework.to_owned(),
+            instead,
+        });
+    }
+    crate::compose::files(template.name, framework).ok_or_else(|| WithoutError::UnknownFramework {
+        template: template.name,
+        framework: framework.to_owned(),
+        known: template.frameworks.iter().map(|known| known.name).collect(),
+    })
 }
 
 /// The template's Apps, empty for a single-app template.
@@ -317,6 +372,25 @@ pub enum WithoutError {
         /// The kept Module that needs it.
         needed_by: &'static str,
     },
+    /// A framework was asked of a single-app template, which is its own
+    /// framework's.
+    SingleApp {
+        /// The template.
+        template: &'static str,
+        /// The framework asked for.
+        framework: String,
+        /// The single-app template of that framework, when it is another.
+        instead: Option<&'static str>,
+    },
+    /// The Monorepo template's API App can't be built with this framework.
+    UnknownFramework {
+        /// The template.
+        template: &'static str,
+        /// The framework asked for.
+        framework: String,
+        /// The frameworks it can be built with.
+        known: Vec<&'static str>,
+    },
     /// A template file's fences can't be read: a template bug the
     /// catalog's tests catch.
     Fence {
@@ -365,6 +439,33 @@ impl fmt::Display for WithoutError {
                 f,
                 "`{module}` can't be left out: `{needed_by}` needs it \
                  (leave out `{needed_by}` too, or keep `{module}`)"
+            ),
+            Self::SingleApp {
+                template,
+                framework,
+                instead,
+            } => {
+                write!(
+                    f,
+                    "the `{template}` template is one App with its own framework; \
+                     only a Monorepo template is built with one"
+                )?;
+                match instead {
+                    Some(instead) => {
+                        write!(f, " (for `{framework}`, use the `{instead}` template)")
+                    }
+                    None => Ok(()),
+                }
+            }
+            Self::UnknownFramework {
+                template,
+                framework,
+                known,
+            } => write!(
+                f,
+                "the `{template}` template's API App can't be built with `{framework}`; \
+                 it can with {}",
+                quoted(known.iter().copied())
             ),
             Self::Fence { path, error } => write!(f, "{path}: {error}"),
         }
@@ -452,18 +553,39 @@ fn module_paths(
 /// dropped from the files that wire them. Every other file is as [`files`]
 /// gives it, the kept Modules' fences included. Write the files, then
 /// regenerate [`FilesWithout::regenerate`]. With nothing left out, the
-/// files are [`files`]'s and nothing is regenerated.
+/// files are [`files`]'s and nothing is regenerated. A Monorepo
+/// template's API App is its default framework's ([`files_with`] picks
+/// another).
 ///
 /// # Errors
 ///
 /// No template `name`, a name in `left_out` that is none of its
 /// [`modules`], or a Module left out that a kept one needs.
 pub fn files_without(name: &str, left_out: &[&str]) -> Result<FilesWithout, WithoutError> {
+    files_with(name, None, left_out)
+}
+
+/// The files of the template `name` with its API App built with
+/// `framework` (a Monorepo template's; `None` for its default, as
+/// [`files_for`] takes it) and the Modules `left_out` left out, as
+/// [`files_without`] leaves them out.
+///
+/// # Errors
+///
+/// What [`files_for`] and [`files_without`] refuse.
+pub fn files_with(
+    name: &str,
+    framework: Option<&str>,
+    left_out: &[&str],
+) -> Result<FilesWithout, WithoutError> {
     let template = template(name).ok_or_else(|| WithoutError::UnknownTemplate {
         template: name.to_owned(),
     })?;
+    let embedded = match framework {
+        Some(framework) => files_for(name, framework)?,
+        None => files(name).unwrap_or_default(),
+    };
     check_left_out(template.name, template.modules, left_out)?;
-    let embedded = crate::find(template.dir).map_or(&[][..], |embedded| embedded.files);
     let own: Vec<String> = template
         .modules
         .iter()
@@ -859,6 +981,23 @@ mod tests {
         std::str::from_utf8(file.bytes).ok()
     }
 
+    /// Every build of `template`: one per framework, by its name, for a
+    /// Monorepo template; its one, unnamed, for a single-app template.
+    fn builds(template: &Template) -> Vec<(Option<&'static str>, &'static [File])> {
+        if template.frameworks.is_empty() {
+            return vec![(None, files(template.name).unwrap_or_default())];
+        }
+        template
+            .frameworks
+            .iter()
+            .map(|framework| {
+                let files = files_for(template.name, framework.name)
+                    .unwrap_or_else(|error| panic!("{error}"));
+                (Some(framework.name), files)
+            })
+            .collect()
+    }
+
     #[test]
     fn the_monorepo_declares_api_keys_across_the_api_and_web_apps() {
         let module = modules("monorepo")
@@ -870,12 +1009,24 @@ mod tests {
         assert!(modules("axum").is_empty() && modules("nope").is_empty());
     }
 
-    /// A Module's own files and wiring files are files of its Template, in
-    /// Apps the Template has; the Modules it needs are its Template's.
+    /// A Module's own files are files of its Template, whatever its
+    /// framework, in Apps the Template has; the Modules it needs are its
+    /// Template's.
     #[test]
     fn every_module_names_files_its_template_has() {
         for template in TEMPLATES {
-            let files = files(template.name).unwrap_or_default();
+            for (framework, files) in builds(template) {
+                for module in template.modules {
+                    for entry in module_paths(template, module, |part| part.files) {
+                        assert!(
+                            files.iter().any(|file| covers(&entry, file.path)),
+                            "`{}`'s `{entry}` is no file of `{}` ({framework:?})",
+                            module.name,
+                            template.name
+                        );
+                    }
+                }
+            }
             for module in template.modules {
                 for part in module.apps {
                     assert!(
@@ -883,17 +1034,6 @@ mod tests {
                         "`{}` names no App `{}` of `{}`",
                         module.name,
                         part.app,
-                        template.name
-                    );
-                }
-                for entry in module_paths(template, module, |part| part.files)
-                    .iter()
-                    .chain(&module_paths(template, module, |part| part.wiring))
-                {
-                    assert!(
-                        files.iter().any(|file| covers(entry, file.path)),
-                        "`{}`'s `{entry}` is no file of `{}`",
-                        module.name,
                         template.name
                     );
                 }
@@ -910,55 +1050,47 @@ mod tests {
     }
 
     /// Every fence in a template's files reads, and a Template with
-    /// Modules fences only its Modules, in exactly the wiring files the
-    /// catalog names for each: a fence the catalog doesn't know would stay
-    /// when its Module is left out, and a listed file with no fence is a
-    /// stale entry. (The single-app templates share some of the monorepo
-    /// API App's files, fences and all; their fences are inert until they
-    /// declare the Module.)
+    /// Modules fences only its Modules, whatever its framework: a fence
+    /// the catalog doesn't know would stay when its Module is left out.
+    /// Each Module is fenced somewhere, in every build. (A single-app
+    /// template shares some of the monorepo API App's files, fences and
+    /// all; its fences are inert until it declares the Module.)
     #[test]
-    fn a_modules_wiring_files_are_the_files_holding_its_fences() {
+    fn every_fence_names_a_module_of_its_template() {
         for template in TEMPLATES {
-            let files = files(template.name).unwrap_or_default();
-            let mut fenced: std::collections::BTreeMap<&str, Vec<&str>> =
-                std::collections::BTreeMap::new();
-            for file in files {
-                let Some(text) = text(file) else { continue };
-                let found = crate::module::fences(text)
-                    .unwrap_or_else(|error| panic!("{}/{}: {error}", template.dir, file.path));
-                for fence in found {
-                    let module = template
-                        .modules
-                        .iter()
-                        .find(|module| module.name == fence.module);
-                    if template.modules.is_empty() {
-                        continue;
-                    }
-                    let module = module.unwrap_or_else(|| {
-                        panic!(
-                            "{}/{} fences `{}`, no Module of `{}`",
-                            template.dir, file.path, fence.module, template.name
-                        )
+            for (framework, files) in builds(template) {
+                let mut fenced = std::collections::BTreeSet::new();
+                for file in files {
+                    let Some(text) = text(file) else { continue };
+                    let found = crate::module::fences(text).unwrap_or_else(|error| {
+                        panic!("{}/{} ({framework:?}): {error}", template.dir, file.path)
                     });
-                    let paths = fenced.entry(module.name).or_default();
-                    if !paths.contains(&file.path) {
-                        paths.push(file.path);
+                    for fence in found {
+                        if template.modules.is_empty() {
+                            continue;
+                        }
+                        assert!(
+                            template
+                                .modules
+                                .iter()
+                                .any(|module| module.name == fence.module),
+                            "{}/{} ({framework:?}) fences `{}`, no Module of `{}`",
+                            template.dir,
+                            file.path,
+                            fence.module,
+                            template.name
+                        );
+                        fenced.insert(fence.module);
                     }
                 }
-            }
-            for module in template.modules {
-                let mut wiring = module_paths(template, module, |part| part.wiring);
-                wiring.sort();
-                let mut found: Vec<String> = fenced
-                    .get(module.name)
-                    .map(|paths| paths.iter().map(|path| (*path).to_owned()).collect())
-                    .unwrap_or_default();
-                found.sort();
-                assert_eq!(
-                    found, wiring,
-                    "`{}`'s fences are not in exactly its wiring files",
-                    module.name
-                );
+                for module in template.modules {
+                    assert!(
+                        fenced.contains(module.name),
+                        "`{}` ({framework:?}) fences `{}` nowhere",
+                        template.name,
+                        module.name
+                    );
+                }
             }
         }
     }
@@ -982,12 +1114,19 @@ mod tests {
     /// language.
     const API_KEYS_NAMES: &[&str] = &["api_key", "ApiKey", "api-keys", "apiKeys", "x-api-key"];
 
-    /// With `api-keys` left out, its own files are gone, its fences with
-    /// them, and no file but a regenerated one still names its code.
+    /// With `api-keys` left out, whatever the framework, its own files are
+    /// gone, its fences with them, and no file but a regenerated one still
+    /// names its code.
     #[test]
     fn leaving_api_keys_out_drops_its_files_fences_and_every_reference() {
-        let without = files_without("monorepo", &["api-keys"])
-            .unwrap_or_else(|error| panic!("leaving `api-keys` out: {error}"));
+        for framework in frameworks("monorepo") {
+            leaving_api_keys_out_of(framework.name);
+        }
+    }
+
+    fn leaving_api_keys_out_of(framework: &str) {
+        let without = files_with("monorepo", Some(framework), &["api-keys"])
+            .unwrap_or_else(|error| panic!("leaving `api-keys` out of {framework}: {error}"));
         let paths: Vec<&str> = without.files.iter().map(|file| file.path).collect();
         for gone in [
             "apps/api/src/features/api_keys/service.rs",
@@ -1045,6 +1184,86 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn the_monorepo_is_built_with_axum_by_default_or_actix_web() {
+        let names: Vec<&str> = frameworks("monorepo").iter().map(|fw| fw.name).collect();
+        assert_eq!(names, ["axum", "actix_web"]);
+        assert!(frameworks("axum").is_empty() && frameworks("nope").is_empty());
+        let default = files("monorepo").unwrap_or_default();
+        let axum = files_for("monorepo", "axum").unwrap_or_else(|error| panic!("{error}"));
+        assert!(std::ptr::eq(default, axum), "the default is not axum's");
+        let actix = files_for("monorepo", "actix_web").unwrap_or_else(|error| panic!("{error}"));
+        let manifest = |files: &[File]| {
+            files
+                .iter()
+                .find(|file| file.path == "apps/api/Cargo.toml.template")
+                .and_then(text)
+                .unwrap_or_else(|| panic!("no API manifest"))
+        };
+        assert!(manifest(axum).contains("name = \"axum-api\""));
+        assert!(manifest(actix).contains("name = \"actix-api\""));
+        for files in [axum, actix] {
+            let api = manifest(files);
+            assert!(api.contains("api-client = { path = \"../../clients/rust\" }"));
+            assert!(
+                !api.contains("[workspace]"),
+                "the API App is its own workspace"
+            );
+            let paths: Vec<&str> = files.iter().map(|file| file.path).collect();
+            for kept in [
+                "Cargo.lock",
+                "apps/api/Dockerfile",
+                "apps/api/tests/client/server.rs",
+            ] {
+                assert!(paths.contains(&kept), "no `{kept}`");
+            }
+            for root in ["apps/api/Cargo.lock", "apps/api/.github/workflows/ci.yml"] {
+                assert!(!paths.contains(&root), "`{root}` is the root's");
+            }
+            assert!(!paths.iter().any(|path| path.starts_with("frameworks/")));
+        }
+        // The Monorepo's own files name the framework's package.
+        let rok_toml = actix
+            .iter()
+            .find(|file| file.path == "rok.toml")
+            .and_then(text)
+            .unwrap_or_default();
+        assert!(rok_toml.contains("\"actix-api\"") && !rok_toml.contains("axum-api"));
+    }
+
+    #[test]
+    fn a_framework_the_monorepo_has_none_of_is_refused_naming_its_own() {
+        let error = files_for("monorepo", "grpc").expect_err("no gRPC Monorepo");
+        assert_eq!(
+            error.to_string(),
+            "the `monorepo` template's API App can't be built with `grpc`; it can with \
+             `axum`, `actix_web`"
+        );
+    }
+
+    #[test]
+    fn a_framework_asked_of_a_single_app_template_names_the_one_to_use() {
+        let error = files_for("axum", "actix_web").expect_err("axum is axum's");
+        assert_eq!(
+            error,
+            WithoutError::SingleApp {
+                template: "axum",
+                framework: "actix_web".to_owned(),
+                instead: Some("actix"),
+            }
+        );
+        assert_eq!(
+            error.to_string(),
+            "the `axum` template is one App with its own framework; only a Monorepo \
+             template is built with one (for `actix_web`, use the `actix` template)"
+        );
+        let error = files_for("axum", "axum").expect_err("axum is axum's");
+        assert!(matches!(
+            error,
+            WithoutError::SingleApp { instead: None, .. }
+        ));
     }
 
     #[test]

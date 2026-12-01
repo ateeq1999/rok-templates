@@ -4,7 +4,8 @@ This is a Monorepo template scaffolded by `rok init --template
 monorepo`: one backend, a web app, a desktop app and a mobile app sharing
 one API contract (workspace ADRs 0027 and 0031).
 
-- `apps/api/` — the axum API, the `axum` template file for file. Its
+- `apps/api/` — the API, its framework's single-app template file for
+  file (axum's by default; `rok init -w actix_web` builds actix-web's). Its
   `AGENTS.md` states the six architecture rules its code follows; its
   README is the reference for its settings and files.
 - `apps/web/` — the web app (TanStack Start, plain bun); its checks are

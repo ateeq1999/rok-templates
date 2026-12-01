@@ -20,9 +20,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
-/// The API templates (and the monorepo's api App), relative to
+/// The API templates (the monorepo's api App is one of them), relative to
 /// `templates/`, whose `src/` is scanned.
-const APIS: &[&str] = &["axum-api", "actix-api", "monorepo/apps/api"];
+const APIS: &[&str] = &["axum-api", "actix-api"];
 
 /// The component names of the `ToSchema` types `text` (a Rust source
 /// file) defines, generic types left out.
