@@ -1,10 +1,11 @@
 //! A `UsersRepository` over a list in memory, paged as the API pages it.
 
+use rok_ui::bloc::BoxFuture;
+use rok_ui::http::ApiError;
+
 use desktop::data::models::page::Page;
 use desktop::data::models::user::{Role, User, UserId};
 use desktop::data::repositories::users_repository::UsersRepository;
-use rok_ui::bloc::BoxFuture;
-use rok_ui::http::ApiError;
 
 /// Users in memory, `per_page` to a page; or every call failing with `failure`.
 pub struct FakeUsersRepository {

@@ -9,18 +9,19 @@
 
 mod support;
 
-use grpc_api::db::audit_log_entry::models::{AuditLogEntry, NewAuditLogEntry};
-use grpc_api::db::types::Role;
-use grpc_api::db::users::models::{NewUser, User};
-use grpc_api::features::proto;
-use grpc_api::features::proto::audit_log_entry_service_client::AuditLogEntryServiceClient;
-use grpc_api::features::proto::users_service_client::UsersServiceClient;
 use sqlx::PgPool;
 use support::{Database, TestResult, as_caller, channel, offline, scoped};
 use tonic::Code;
 use tonic::transport::Channel;
 use tonic_health::server::HealthReporter;
 use uuid::Uuid;
+
+use grpc_api::db::audit_log_entry::models::{AuditLogEntry, NewAuditLogEntry};
+use grpc_api::db::types::Role;
+use grpc_api::db::users::models::{NewUser, User};
+use grpc_api::features::proto;
+use grpc_api::features::proto::audit_log_entry_service_client::AuditLogEntryServiceClient;
+use grpc_api::features::proto::users_service_client::UsersServiceClient;
 
 /// A channel to the services over `pool`, behind the tests' caller check.
 async fn services(pool: &PgPool) -> Result<Channel, Box<dyn std::error::Error>> {

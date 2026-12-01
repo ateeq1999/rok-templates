@@ -6,8 +6,9 @@
 mod support;
 
 use axum::http::{Method, StatusCode};
-use axum_api::db::types::Role;
 use support::{Database, TestResult, account, call, token};
+
+use axum_api::db::types::Role;
 
 /// An admin-only route: `AdminUser` answers `401` or `403` before it runs.
 const ADMIN_ROUTE: &str = "/api/v1/users";

@@ -6,14 +6,6 @@ mod support;
 
 use std::sync::Arc;
 
-use actix_api::app::AuditLog;
-use actix_api::db::audit_log_entry::models::{AuditLogEntry, NewAuditLogEntry};
-use actix_api::db::types::Role;
-use actix_api::db::users::models::{User, UserId};
-use actix_api::error::AppError;
-use actix_api::features::audit_log_entry::AuditLogEntryService;
-use actix_api::features::auth::dto::{CredentialsDto, InviteUserDto};
-use actix_api::features::auth::service::{AuditEntry, AuditTrail, AuthService};
 use actix_web::http::{Method, StatusCode};
 use rok_data::Model;
 use serde_json::json;
@@ -22,6 +14,15 @@ use support::{
     Database, PASSWORD, TestResult, account, call, call_with, mailed, mailed_token, state, user,
 };
 use uuid::Uuid;
+
+use actix_api::app::AuditLog;
+use actix_api::db::audit_log_entry::models::{AuditLogEntry, NewAuditLogEntry};
+use actix_api::db::types::Role;
+use actix_api::db::users::models::{User, UserId};
+use actix_api::error::AppError;
+use actix_api::features::audit_log_entry::AuditLogEntryService;
+use actix_api::features::auth::dto::{CredentialsDto, InviteUserDto};
+use actix_api::features::auth::service::{AuditEntry, AuditTrail, AuthService};
 
 const INVITE: &str = "/api/v1/auth/invitations";
 const RESET: &str = "/api/v1/auth/password/reset";

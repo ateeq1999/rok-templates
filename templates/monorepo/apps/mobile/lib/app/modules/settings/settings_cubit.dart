@@ -14,11 +14,11 @@ class SettingsCubit extends Cubit<SettingsState> {
     required UserRepository userRepository,
     required AuthBloc authBloc,
     required SharedPreferences prefs,
-  })  : _authRepository = authRepository,
-        _userRepository = userRepository,
-        _authBloc = authBloc,
-        _prefs = prefs,
-        super(SettingsInitial(isDarkMode: prefs.getBool('isDarkMode') ?? false));
+  }) : _authRepository = authRepository,
+       _userRepository = userRepository,
+       _authBloc = authBloc,
+       _prefs = prefs,
+       super(SettingsInitial(isDarkMode: prefs.getBool('isDarkMode') ?? false));
 
   final AuthRepository _authRepository;
   final UserRepository _userRepository;
@@ -77,11 +77,13 @@ class SettingsCubit extends Cubit<SettingsState> {
     emit(SettingsLoading(isDarkMode: isDarkMode));
     try {
       final setup = await _authRepository.setUpTwoFactor();
-      emit(SettingsTwoFactorSetUp(
-        isDarkMode: isDarkMode,
-        uri: setup.provisioningUri,
-        secret: setup.secret,
-      ));
+      emit(
+        SettingsTwoFactorSetUp(
+          isDarkMode: isDarkMode,
+          uri: setup.provisioningUri,
+          secret: setup.secret,
+        ),
+      );
     } on ApiException catch (e) {
       emit(SettingsFailure(e.message, isDarkMode: isDarkMode));
     } catch (e) {
@@ -95,10 +97,12 @@ class SettingsCubit extends Cubit<SettingsState> {
     try {
       final recoveryCodes = await _authRepository.enableTwoFactor(code: code);
       await _refreshUser();
-      emit(SettingsTwoFactorEnabled(
-        isDarkMode: isDarkMode,
-        recoveryCodes: recoveryCodes,
-      ));
+      emit(
+        SettingsTwoFactorEnabled(
+          isDarkMode: isDarkMode,
+          recoveryCodes: recoveryCodes,
+        ),
+      );
     } on ApiException catch (e) {
       emit(SettingsFailure(e.message, isDarkMode: isDarkMode));
     } catch (e) {

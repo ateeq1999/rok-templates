@@ -29,9 +29,7 @@ class _SplashViewState extends State<SplashView> {
           context.go(AppRoutes.signIn);
         }
       },
-      child: const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      child: const Scaffold(body: Center(child: CircularProgressIndicator())),
     );
   }
 }

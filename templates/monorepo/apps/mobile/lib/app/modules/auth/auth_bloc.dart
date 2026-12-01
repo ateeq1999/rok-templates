@@ -16,19 +16,17 @@ part 'auth_state.dart';
 ///   the redirect guard on every state change.
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc({required AuthService authService})
-      : _authService = authService,
-        super(const AuthInitial()) {
+    : _authService = authService,
+      super(const AuthInitial()) {
     on<AuthStarted>(_onStarted);
     on<AuthUserChanged>(_onUserChanged);
     on<AuthSignedOut>(_onSignedOut);
 
-    _statusSubscription = authService.status.listen(
-      (status) {
-        if (status == AuthStatus.unauthenticated) {
-          add(const AuthSignedOut());
-        }
-      },
-    );
+    _statusSubscription = authService.status.listen((status) {
+      if (status == AuthStatus.unauthenticated) {
+        add(const AuthSignedOut());
+      }
+    });
   }
 
   final AuthService _authService;

@@ -4,10 +4,11 @@
 mod support;
 
 use axum::http::{Method, StatusCode};
-use axum_api::db::audit_log_entry::models::{AuditLogEntry, NewAuditLogEntry};
-use axum_api::db::users::models::{NewUser, User};
 use serde_json::json;
 use support::{Database, TestResult, admin, call, user};
+
+use axum_api::db::audit_log_entry::models::{AuditLogEntry, NewAuditLogEntry};
+use axum_api::db::users::models::{NewUser, User};
 
 #[tokio::test]
 async fn an_admin_lists_the_log_newest_first() -> TestResult {

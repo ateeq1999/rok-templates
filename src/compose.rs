@@ -37,13 +37,15 @@ const API_DIR: &str = "apps/api/";
 /// the App: the lock file (the workspace's), the CI workflow (the root's
 /// `.github/workflows/api.yml`), the image's ignore file (the Monorepo
 /// builds from the root, with `Dockerfile.dockerignore`), the toolchain
-/// pin and the editor settings.
+/// pin, the editor settings and the line-ending rules (`.gitattributes`,
+/// the root's over every App).
 pub(crate) const KEPT_AT_THE_ROOT: &[&str] = &[
     "Cargo.lock",
     ".github/",
     ".dockerignore",
     ".vscode/",
     "rust-toolchain.toml",
+    ".gitattributes",
 ];
 
 /// Whether `path` is `entry`, or under it when `entry` ends in `/`.

@@ -8,9 +8,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use support::{APP_URL, Database, TestResult, mailed, mailed_token};
+
 use axum_api::shared::jobs::{Queue, Worker};
 use axum_api::shared::mail::{Mail, MailError, Mailer, MemoryMailer, Outbox, SendMail, Templates};
-use support::{APP_URL, Database, TestResult, mailed, mailed_token};
 
 /// A mail to `to`.
 fn mail(to: &str) -> Mail {

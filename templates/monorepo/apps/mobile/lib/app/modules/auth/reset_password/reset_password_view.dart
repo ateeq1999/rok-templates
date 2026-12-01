@@ -45,8 +45,9 @@ class _ResetPasswordViewState extends State<ResetPasswordView>
       builder: (context, state) {
         final cubit = context.read<ResetPasswordCubit>();
         final isLoading = state is ResetPasswordLoading;
-        final fieldErrors =
-            state is ResetPasswordFailure ? state.fieldErrors : null;
+        final fieldErrors = state is ResetPasswordFailure
+            ? state.fieldErrors
+            : null;
 
         return Scaffold(
           appBar: AppBar(title: const Text('Reset Password')),
@@ -56,89 +57,105 @@ class _ResetPasswordViewState extends State<ResetPasswordView>
               key: _formKey,
               child: AutofillGroup(
                 child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 40),
-                  const Icon(Icons.lock_open, size: 80, color: Colors.grey),
-                  const SizedBox(height: 24),
-                  const Text(
-                    'Set New Password',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Enter your new password below.',
-                    style: TextStyle(color: Colors.grey),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 32),
-                  BlocBuilder<ResetPasswordCubit, ResetPasswordState>(
-                    builder: (context, _) => TextFormField(
-                      controller: _passwordController,
-                      obscureText: cubit.isPasswordHidden,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.newPassword],
-                      forceErrorText: fieldErrors?['new_password'],
-                      decoration: InputDecoration(
-                        labelText: 'New Password',
-                        border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.lock_outlined),
-                        suffixIcon: IconButton(
-                          icon: Icon(cubit.isPasswordHidden
-                              ? Icons.visibility_off
-                              : Icons.visibility),
-                          onPressed: cubit.togglePasswordVisibility,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 40),
+                    const Icon(Icons.lock_open, size: 80, color: Colors.grey),
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Set New Password',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Enter your new password below.',
+                      style: TextStyle(color: Colors.grey),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 32),
+                    BlocBuilder<ResetPasswordCubit, ResetPasswordState>(
+                      builder: (context, _) => TextFormField(
+                        controller: _passwordController,
+                        obscureText: cubit.isPasswordHidden,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.newPassword],
+                        forceErrorText: fieldErrors?['new_password'],
+                        decoration: InputDecoration(
+                          labelText: 'New Password',
+                          border: const OutlineInputBorder(),
+                          prefixIcon: const Icon(Icons.lock_outlined),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              cubit.isPasswordHidden
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                            ),
+                            onPressed: cubit.togglePasswordVisibility,
+                          ),
                         ),
+                        validator: (v) {
+                          if (v == null || v.isEmpty) {
+                            return 'Please enter a password';
+                          }
+                          if (v.length < 8) {
+                            return 'Password must be at least 8 characters';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _confirmPasswordController,
+                      obscureText: true,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.newPassword],
+                      decoration: const InputDecoration(
+                        labelText: 'Confirm Password',
+                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.lock_outlined),
                       ),
                       validator: (v) {
-                        if (v == null || v.isEmpty) return 'Please enter a password';
-                        if (v.length < 8) return 'Password must be at least 8 characters';
+                        if (v == null || v.isEmpty) {
+                          return 'Please confirm your password';
+                        }
+                        if (v != _passwordController.text) {
+                          return 'Passwords do not match';
+                        }
                         return null;
                       },
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _confirmPasswordController,
-                    obscureText: true,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.newPassword],
-                    decoration: const InputDecoration(
-                      labelText: 'Confirm Password',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.lock_outlined),
+                    const SizedBox(height: 24),
+                    ElevatedButton(
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              if (_formKey.currentState!.validate()) {
+                                cubit.reset(
+                                  token: widget.token,
+                                  password: _passwordController.text,
+                                );
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                      child: isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Reset Password'),
                     ),
-                    validator: (v) {
-                      if (v == null || v.isEmpty) return 'Please confirm your password';
-                      if (v != _passwordController.text) return 'Passwords do not match';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: isLoading
-                        ? null
-                        : () {
-                            if (_formKey.currentState!.validate()) {
-                              cubit.reset(
-                                token: widget.token,
-                                password: _passwordController.text,
-                              );
-                            }
-                          },
-                    style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16)),
-                    child: isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Text('Reset Password'),
-                  ),
-                ],
+                  ],
                 ),
               ),
             ),

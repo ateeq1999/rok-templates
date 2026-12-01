@@ -16,6 +16,12 @@ use std::time::Duration;
 
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
+use serde_json::Value;
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use sqlx::{AssertSqlSafe, PgPool};
+use tower::ServiceExt;
+use uuid::Uuid;
+
 use axum_api::app::{AppState, router};
 use axum_api::config::Config;
 use axum_api::db::schema::SCHEMA_SQL;
@@ -24,11 +30,6 @@ use axum_api::db::users::models::{NewUser, User};
 use axum_api::shared::jobs::{Queue, Worker};
 use axum_api::shared::mail::{Mail, MemoryMailer, SendMail};
 use axum_api::shared::security::jwt::JwtKeys;
-use serde_json::Value;
-use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
-use sqlx::{AssertSqlSafe, PgPool};
-use tower::ServiceExt;
-use uuid::Uuid;
 
 /// What a test returns.
 pub type TestResult = Result<(), Box<dyn std::error::Error>>;

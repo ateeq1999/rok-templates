@@ -7,8 +7,7 @@ import '../../core/theme/theme_preferences.dart';
 part 'theme_state.dart';
 
 class ThemeCubit extends Cubit<ThemeState> {
-  ThemeCubit(this._prefs)
-      : super(ThemeState(_loadFromPrefs(_prefs)));
+  ThemeCubit(this._prefs) : super(ThemeState(_loadFromPrefs(_prefs)));
 
   final SharedPreferences _prefs;
 

@@ -30,10 +30,9 @@ Future<void> main() async {
   // The bundled font's licence (the OFL asks that it ship with the font),
   // on the App's licence page.
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(
-      const [AppTheme.fontFamily],
-      await rootBundle.loadString('fonts/inter/OFL.txt'),
-    );
+    yield LicenseEntryWithLineBreaks(const [
+      AppTheme.fontFamily,
+    ], await rootBundle.loadString('fonts/inter/OFL.txt'));
   });
 
   // HydratedBloc storage (persists bloc state across restarts).
@@ -50,8 +49,11 @@ Future<void> main() async {
   // the session store gives it the bearer token and hears when it expires.
   final authService = AuthService();
   final api = ApiClient(baseUrl: AppConfig.apiUrl, session: authService);
-  final authRepository =
-      AuthRepository(api, authService, apiUrl: AppConfig.apiUrl);
+  final authRepository = AuthRepository(
+    api,
+    authService,
+    apiUrl: AppConfig.apiUrl,
+  );
   final userRepository = UserRepository(api);
 
   runApp(

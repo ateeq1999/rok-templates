@@ -10,17 +10,18 @@ use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::extract::Extension;
 use axum::http::{Method, Request, StatusCode, header};
+use http_body_util::BodyExt;
+use serde_json::{Value, json};
+use support::{Database, TestResult, account, state};
+use tower::ServiceExt;
+use uuid::Uuid;
+
 use axum_api::app::{AppState, router};
 use axum_api::db::types::Role;
 use axum_api::error::AppError;
 use axum_api::features::live;
 use axum_api::shared::auth::{AuthUser, Guard};
 use axum_api::shared::live::publish;
-use http_body_util::BodyExt;
-use serde_json::{Value, json};
-use support::{Database, TestResult, account, state};
-use tower::ServiceExt;
-use uuid::Uuid;
 
 /// A ticket for the caller of `token`, from `POST /api/v1/live/tickets`.
 async fn ticket(

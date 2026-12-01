@@ -7,11 +7,6 @@
 
 mod support;
 
-use actix_api::app::AppState;
-use actix_api::app::middleware::hold_body;
-use actix_api::db::types::Role;
-use actix_api::shared::auth::{AdminUser, AuthUser};
-use actix_api::shared::validation::ValidatedJson;
 use actix_web::http::{Method, StatusCode, header};
 use actix_web::middleware::from_fn;
 use actix_web::{App, HttpResponse, test, web};
@@ -19,6 +14,12 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use support::{Answer, Database, TestResult, account, call, token};
 use uuid::Uuid;
+
+use actix_api::app::AppState;
+use actix_api::app::middleware::hold_body;
+use actix_api::db::types::Role;
+use actix_api::shared::auth::{AdminUser, AuthUser};
+use actix_api::shared::validation::ValidatedJson;
 
 /// A well-formed token of no account: a `401` only once the database has
 /// been asked, while a body could already have been read.

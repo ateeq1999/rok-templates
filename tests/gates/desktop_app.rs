@@ -50,8 +50,8 @@ fn gpui_skip_reason() -> Option<String> {
     })
 }
 
-/// The gate: scaffold the monorepo, then build the desktop App and run its
-/// tests from the workspace root.
+/// The gate: scaffold the monorepo, then check the desktop App's
+/// formatting, build it and run its tests from the workspace root.
 #[test]
 fn monorepo_desktop_app_builds_and_tests() -> Result<()> {
     if crate::generator_missing() {
@@ -67,9 +67,11 @@ fn monorepo_desktop_app_builds_and_tests() -> Result<()> {
         root.join("apps/desktop/Cargo.toml").is_file(),
         "the scaffold has no apps/desktop/Cargo.toml"
     );
-    // The root `Cargo.lock` the template ships covers the desktop App:
-    // `--locked` fails if resolving it would change the lock.
+    // Formatted as the pinned toolchain's rustfmt formats it; the root
+    // `Cargo.lock` the template ships covers the desktop App: `--locked`
+    // fails if resolving it would change the lock.
     for args in [
+        ["fmt", "-p", DESKTOP_PACKAGE, "--check"],
         ["build", "-p", DESKTOP_PACKAGE, "--locked"],
         ["test", "-p", DESKTOP_PACKAGE, "--locked"],
     ] {

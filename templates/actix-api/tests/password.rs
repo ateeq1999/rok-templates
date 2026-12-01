@@ -7,9 +7,6 @@ mod support;
 
 use std::sync::Arc;
 
-use actix_api::db::types::{AuthTokenPurpose, Role};
-use actix_api::features::auth::service::issue_token;
-use actix_api::shared::security::breach::BreachCheck;
 use actix_web::http::{Method, StatusCode};
 use async_trait::async_trait;
 use chrono::TimeDelta;
@@ -18,6 +15,10 @@ use sqlx::PgPool;
 use support::{
     Database, PASSWORD, TestResult, call, call_with, mailed, mailed_token, register_verified, state,
 };
+
+use actix_api::db::types::{AuthTokenPurpose, Role};
+use actix_api::features::auth::service::issue_token;
+use actix_api::shared::security::breach::BreachCheck;
 
 const FORGOT: &str = "/api/v1/auth/password/forgot";
 const RESET: &str = "/api/v1/auth/password/reset";

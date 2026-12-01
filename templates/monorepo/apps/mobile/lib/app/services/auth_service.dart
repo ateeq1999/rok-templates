@@ -15,7 +15,7 @@ enum AuthStatus { unknown, authenticated, unauthenticated }
 /// session signs in again.
 class AuthService implements Session {
   AuthService({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   static const _tokenKey = 'auth_token';
   static const _userKey = 'current_user';

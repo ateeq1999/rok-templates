@@ -13,6 +13,14 @@ mod support;
 
 use std::time::Duration;
 
+use sqlx::PgPool;
+use support::{Database, TestResult, as_caller, channel, offline, scoped, state};
+use tokio_stream::StreamExt;
+use tonic::Code;
+use tonic::transport::Channel;
+use tonic_health::server::HealthReporter;
+use uuid::Uuid;
+
 use grpc_api::app;
 use grpc_api::db::queries::api_keys::{InsertApiKeyParams, insert_api_key};
 use grpc_api::db::types::{ApiKeyScope, Role};
@@ -21,13 +29,6 @@ use grpc_api::features::proto;
 use grpc_api::features::proto::user_events_service_client::UserEventsServiceClient;
 use grpc_api::features::user_events::{CHANNEL, UserEventsService};
 use grpc_api::shared::security::api_key::NewApiKey;
-use sqlx::PgPool;
-use support::{Database, TestResult, as_caller, channel, offline, scoped, state};
-use tokio_stream::StreamExt;
-use tonic::Code;
-use tonic::transport::Channel;
-use tonic_health::server::HealthReporter;
-use uuid::Uuid;
 
 /// How long a test waits for an event before it fails.
 const PATIENCE: Duration = Duration::from_secs(10);

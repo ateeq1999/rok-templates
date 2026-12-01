@@ -8,8 +8,8 @@ part 'sign_in_state.dart';
 
 class SignInCubit extends Cubit<SignInState> {
   SignInCubit({required AuthRepository authRepository})
-      : _authRepository = authRepository,
-        super(const SignInInitial());
+    : _authRepository = authRepository,
+      super(const SignInInitial());
 
   final AuthRepository _authRepository;
 
@@ -31,10 +31,13 @@ class SignInCubit extends Cubit<SignInState> {
         password: password,
       );
       emit(switch (result) {
-        SignedIn(:final user, :final token) =>
-          SignInSuccess(token: token, user: user),
-        TwoFactorRequired(:final pendingToken) =>
-          SignInTwoFactorRequired(pendingToken),
+        SignedIn(:final user, :final token) => SignInSuccess(
+          token: token,
+          user: user,
+        ),
+        TwoFactorRequired(:final pendingToken) => SignInTwoFactorRequired(
+          pendingToken,
+        ),
       });
     } on ApiException catch (e) {
       emit(SignInFailure(e.message, fieldErrors: e.fieldErrors));

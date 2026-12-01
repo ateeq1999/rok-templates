@@ -22,7 +22,11 @@ void main() {
   });
 
   test('fieldErrors is null when no field was rejected', () {
-    const exception = ApiException(0, 'network_error', 'Cannot reach the server');
+    const exception = ApiException(
+      0,
+      'network_error',
+      'Cannot reach the server',
+    );
 
     expect(exception.fieldErrors, isNull);
   });

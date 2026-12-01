@@ -2,12 +2,13 @@
 
 use std::sync::Arc;
 
-use axum_api::app::{AppState, serve_as};
-use axum_api::config::AppRole;
-use axum_api::shared::mail::MemoryMailer;
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
+
+use axum_api::app::{AppState, serve_as};
+use axum_api::config::AppRole;
+use axum_api::shared::mail::MemoryMailer;
 
 /// Serves `state` on `listener` in the `web` role until `stopped` fires;
 /// the task ends once the server has drained.

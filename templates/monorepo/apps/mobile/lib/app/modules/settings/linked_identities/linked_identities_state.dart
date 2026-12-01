@@ -18,18 +18,17 @@ final class LinkedIdentitiesState {
 
   /// The providers the account has no identity at yet.
   List<String> get linkable => [
-        for (final provider in providers)
-          if (!identities.any((identity) => identity.provider == provider))
-            provider,
-      ];
+    for (final provider in providers)
+      if (!identities.any((identity) => identity.provider == provider))
+        provider,
+  ];
 
   LinkedIdentitiesState copyWith({
     List<IdentityResponse>? identities,
     String? message,
-  }) =>
-      LinkedIdentitiesState(
-        providers: providers,
-        identities: identities ?? this.identities,
-        message: message,
-      );
+  }) => LinkedIdentitiesState(
+    providers: providers,
+    identities: identities ?? this.identities,
+    message: message,
+  );
 }

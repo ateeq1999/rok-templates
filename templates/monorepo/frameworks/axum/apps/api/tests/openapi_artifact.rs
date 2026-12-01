@@ -7,10 +7,11 @@
 
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
-use axum_api::app::{AppState, router};
-use axum_api::config::Config;
 use serde_json::Value;
 use tower::ServiceExt;
+
+use axum_api::app::{AppState, router};
+use axum_api::config::Config;
 
 /// The exported document.
 const ARTIFACT: &str = include_str!("../openapi.json");

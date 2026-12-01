@@ -19,40 +19,37 @@ class ThemeSettingsView extends StatelessWidget {
           appBar: AppBar(
             title: const Text('Appearance'),
             actions: [
-              TextButton(
-                onPressed: cubit.reset,
-                child: const Text('Reset'),
-              ),
+              TextButton(onPressed: cubit.reset, child: const Text('Reset')),
             ],
           ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              const _SectionTitle(title:'Mode'),
+              const _SectionTitle(title: 'Mode'),
               _ModeSelector(
                 value: prefs.themeMode,
                 onChanged: cubit.setThemeMode,
               ),
               const SizedBox(height: 24),
-              const _SectionTitle(title:'Accent Color'),
+              const _SectionTitle(title: 'Accent Color'),
               _ColorPalette(
                 selected: prefs.seedColorValue,
                 onSelect: cubit.setSeedColor,
               ),
               const SizedBox(height: 24),
-              const _SectionTitle(title:'Corner Radius'),
+              const _SectionTitle(title: 'Corner Radius'),
               _RadiusSlider(
                 value: prefs.borderRadius,
                 onChanged: cubit.setBorderRadius,
               ),
               const SizedBox(height: 24),
-              const _SectionTitle(title:'Density'),
+              const _SectionTitle(title: 'Density'),
               _DensitySelector(
                 value: prefs.density,
                 onChanged: cubit.setDensity,
               ),
               const SizedBox(height: 32),
-              const _SectionTitle(title:'Preview'),
+              const _SectionTitle(title: 'Preview'),
               _Preview(scheme: scheme),
             ],
           ),
@@ -73,10 +70,10 @@ class _SectionTitle extends StatelessWidget {
       child: Text(
         title.toUpperCase(),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.2,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -92,17 +89,20 @@ class _ModeSelector extends StatelessWidget {
     return SegmentedButton<ThemeMode>(
       segments: const [
         ButtonSegment(
-            value: ThemeMode.light,
-            label: Text('Light'),
-            icon: Icon(Icons.light_mode)),
+          value: ThemeMode.light,
+          label: Text('Light'),
+          icon: Icon(Icons.light_mode),
+        ),
         ButtonSegment(
-            value: ThemeMode.system,
-            label: Text('System'),
-            icon: Icon(Icons.phone_iphone)),
+          value: ThemeMode.system,
+          label: Text('System'),
+          icon: Icon(Icons.phone_iphone),
+        ),
         ButtonSegment(
-            value: ThemeMode.dark,
-            label: Text('Dark'),
-            icon: Icon(Icons.dark_mode)),
+          value: ThemeMode.dark,
+          label: Text('Dark'),
+          icon: Icon(Icons.dark_mode),
+        ),
       ],
       selected: {value},
       onSelectionChanged: (s) => onChanged(s.first),
@@ -180,9 +180,11 @@ class _RadiusSlider extends StatelessWidget {
         const SizedBox(width: 12),
         SizedBox(
           width: 32,
-          child: Text('${value.round()}',
-              textAlign: TextAlign.end,
-              style: Theme.of(context).textTheme.labelLarge),
+          child: Text(
+            '${value.round()}',
+            textAlign: TextAlign.end,
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
         ),
       ],
     );
@@ -218,8 +220,7 @@ class _Preview extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Card Title',
-                style: Theme.of(context).textTheme.titleLarge),
+            Text('Card Title', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
               'This is a preview card showing how your theme choices look.',

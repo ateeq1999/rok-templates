@@ -33,9 +33,9 @@ class _OidcViewState extends State<OidcView> {
       listener: (context, state) {
         switch (state) {
           case OidcSignedIn(:final user, :final token):
-            context
-                .read<AuthBloc>()
-                .add(AuthUserChanged(user: user, token: token));
+            context.read<AuthBloc>().add(
+              AuthUserChanged(user: user, token: token),
+            );
             context.go(AppRoutes.home);
           case OidcTwoFactorRequired(:final pendingToken):
             context.go(AppRoutes.twoFactor, extra: pendingToken);
@@ -56,16 +56,16 @@ class _OidcViewState extends State<OidcView> {
             padding: const EdgeInsets.all(24),
             child: switch (state) {
               OidcRefused(:final message) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(message, textAlign: TextAlign.center),
-                    const SizedBox(height: 24),
-                    TextButton(
-                      onPressed: () => context.go(AppRoutes.signIn),
-                      child: const Text('Back to Sign In'),
-                    ),
-                  ],
-                ),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(message, textAlign: TextAlign.center),
+                  const SizedBox(height: 24),
+                  TextButton(
+                    onPressed: () => context.go(AppRoutes.signIn),
+                    child: const Text('Back to Sign In'),
+                  ),
+                ],
+              ),
               _ => const CircularProgressIndicator(),
             },
           ),

@@ -9,15 +9,16 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use axum::http::{Method, StatusCode};
-use axum_api::db::types::{AuthTokenPurpose, Role};
-use axum_api::features::auth::service::issue_token;
-use axum_api::shared::security::breach::BreachCheck;
 use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::{
     Database, PASSWORD, TestResult, call, call_with, mailed, mailed_token, register_verified, state,
 };
+
+use axum_api::db::types::{AuthTokenPurpose, Role};
+use axum_api::features::auth::service::issue_token;
+use axum_api::shared::security::breach::BreachCheck;
 
 const FORGOT: &str = "/api/v1/auth/password/forgot";
 const RESET: &str = "/api/v1/auth/password/reset";

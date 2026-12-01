@@ -14,11 +14,11 @@ class ProfileCubit extends Cubit<ProfileState> {
     required AuthRepository authRepository,
     required AuthBloc authBloc,
     ImagePicker? imagePicker,
-  })  : _userRepository = userRepository,
-        _authRepository = authRepository,
-        _authBloc = authBloc,
-        _imagePicker = imagePicker ?? ImagePicker(),
-        super(const ProfileInitial());
+  }) : _userRepository = userRepository,
+       _authRepository = authRepository,
+       _authBloc = authBloc,
+       _imagePicker = imagePicker ?? ImagePicker(),
+       super(const ProfileInitial());
 
   final UserRepository _userRepository;
   final AuthRepository _authRepository;

@@ -14,13 +14,6 @@ use std::collections::HashMap;
 use std::io;
 use std::str::FromStr;
 
-use grpc_api::app::{self, AppState};
-use grpc_api::config::Config;
-use grpc_api::db::schema::SCHEMA_SQL;
-use grpc_api::db::types::Role;
-use grpc_api::features;
-use grpc_api::features::proto::user_events_service_server::UserEventsServiceServer;
-use grpc_api::shared::auth::{AuthUser, Credential};
 use hyper_util::rt::TokioIo;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use sqlx::{AssertSqlSafe, PgPool};
@@ -29,6 +22,14 @@ use tonic::transport::{Channel, Endpoint, Server, Uri};
 use tonic::{Request, Status};
 use tonic_health::server::HealthReporter;
 use uuid::Uuid;
+
+use grpc_api::app::{self, AppState};
+use grpc_api::config::Config;
+use grpc_api::db::schema::SCHEMA_SQL;
+use grpc_api::db::types::Role;
+use grpc_api::features;
+use grpc_api::features::proto::user_events_service_server::UserEventsServiceServer;
+use grpc_api::shared::auth::{AuthUser, Credential};
 
 /// What a test returns.
 pub type TestResult = Result<(), Box<dyn std::error::Error>>;

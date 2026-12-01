@@ -11,9 +11,9 @@ class TwoFactorCubit extends Cubit<TwoFactorState> {
   TwoFactorCubit({
     required AuthRepository authRepository,
     required String pendingToken,
-  })  : _authRepository = authRepository,
-        _pendingToken = pendingToken,
-        super(const TwoFactorInitial());
+  }) : _authRepository = authRepository,
+       _pendingToken = pendingToken,
+       super(const TwoFactorInitial());
 
   final AuthRepository _authRepository;
   final String _pendingToken;

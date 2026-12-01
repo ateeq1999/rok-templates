@@ -80,19 +80,20 @@ void main() {
     return router;
   }
 
-  testWidgets('signs in with a provider from the deep link it comes back by',
-      (tester) async {
+  testWidgets('signs in with a provider from the deep link it comes back by', (
+    tester,
+  ) async {
     final router = await pumpApp(
       tester,
       (request) async => switch (request.url.path) {
         '/api/v1/auth/oidc/providers' => json([
-            {'name': 'google'},
-          ]),
+          {'name': 'google'},
+        ]),
         '/api/v1/auth/oidc/handoff' => json({
-            'access_token': 'tok-1',
-            'expires_in': 3600,
-            'token_type': 'Bearer',
-          }),
+          'access_token': 'tok-1',
+          'expires_in': 3600,
+          'token_type': 'Bearer',
+        }),
         '/api/v1/auth/me' => json(userJson()),
         _ => json(null, status: 404),
       },
@@ -116,8 +117,9 @@ void main() {
     expect(router.routerDelegate.currentConfiguration.uri.path, '/home');
   });
 
-  testWidgets('shows no provider button when none is configured',
-      (tester) async {
+  testWidgets('shows no provider button when none is configured', (
+    tester,
+  ) async {
     await pumpApp(
       tester,
       (request) async => switch (request.url.path) {
@@ -131,14 +133,15 @@ void main() {
   });
 
   testWidgets('a refused sign-in says why', (tester) async {
-    final router = await pumpApp(
-      tester,
-      (request) async => json(<Object?>[]),
-    );
+    final router = await pumpApp(tester, (request) async => json(<Object?>[]));
 
-    router.go(deepLinkLocation(Uri.parse(
-      'myapp://auth/oidc?error=email_in_use&message=an+account+already+uses+it',
-    ))!);
+    router.go(
+      deepLinkLocation(
+        Uri.parse(
+          'myapp://auth/oidc?error=email_in_use&message=an+account+already+uses+it',
+        ),
+      )!,
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('an account already uses it'), findsOneWidget);

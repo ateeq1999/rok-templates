@@ -10,6 +10,16 @@ are this file's `## [X.Y.Z]` section.
 
 **Added**
 
+- Formatted templates, LF line endings (starter-feedback ticket 10):
+  every Template ships `.gitattributes` with `* text=auto eol=lf` at its
+  root (a Monorepo's covers every App). The mobile App is formatted with
+  `dart format`, and the gates now fail on an unformatted file: the
+  mobile gate runs `dart format --set-exit-if-changed`, the web gate
+  Prettier's `bun run check`, the desktop gate `cargo fmt --check`. Each
+  App's own-crate imports (`use axum_api::…`, `use desktop::…`) sit in a
+  group of their own, so rustfmt orders them the same once `init` renames
+  the crate after the project. The generated Dart Client is formatted as
+  rok's emitter writes it.
 - The monorepo's API App by framework (starter-feedback ticket 02): the
   catalog draws `apps/api` from a framework's single-app template instead
   of a hand-kept copy of axum's. `catalog::frameworks("monorepo")` lists
@@ -261,6 +271,16 @@ installing the `rok` release.
 
 **Added**
 
+- Formatted templates, LF line endings (starter-feedback ticket 10):
+  every Template ships `.gitattributes` with `* text=auto eol=lf` at its
+  root (a Monorepo's covers every App). The mobile App is formatted with
+  `dart format`, and the gates now fail on an unformatted file: the
+  mobile gate runs `dart format --set-exit-if-changed`, the web gate
+  Prettier's `bun run check`, the desktop gate `cargo fmt --check`. Each
+  App's own-crate imports (`use axum_api::…`, `use desktop::…`) sit in a
+  group of their own, so rustfmt orders them the same once `init` renames
+  the crate after the project. The
+  generated Dart Client is formatted as rok's emitter writes it.
 - The monorepo's API App by framework (starter-feedback ticket 02): the
   catalog draws `apps/api` from a framework's single-app template instead
   of a hand-kept copy of axum's. `catalog::frameworks("monorepo")` lists
@@ -364,6 +384,16 @@ rok-data's `crates/rok-templates` after 0.5.0.
 
 **Added**
 
+- Formatted templates, LF line endings (starter-feedback ticket 10):
+  every Template ships `.gitattributes` with `* text=auto eol=lf` at its
+  root (a Monorepo's covers every App). The mobile App is formatted with
+  `dart format`, and the gates now fail on an unformatted file: the
+  mobile gate runs `dart format --set-exit-if-changed`, the web gate
+  Prettier's `bun run check`, the desktop gate `cargo fmt --check`. Each
+  App's own-crate imports (`use axum_api::…`, `use desktop::…`) sit in a
+  group of their own, so rustfmt orders them the same once `init` renames
+  the crate after the project. The
+  generated Dart Client is formatted as rok's emitter writes it.
 - The monorepo's API App by framework (starter-feedback ticket 02): the
   catalog draws `apps/api` from a framework's single-app template instead
   of a hand-kept copy of axum's. `catalog::frameworks("monorepo")` lists

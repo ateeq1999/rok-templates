@@ -54,7 +54,9 @@ class _VerifyEmailViewState extends State<VerifyEmailView>
                   Text(
                     isVerified ? 'Email Verified!' : 'Verify Your Email',
                     style: const TextStyle(
-                        fontSize: 24, fontWeight: FontWeight.bold),
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Text(

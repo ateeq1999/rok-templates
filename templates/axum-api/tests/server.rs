@@ -6,12 +6,13 @@ mod support;
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum_api::app::{serve, serve_as};
-use axum_api::config::AppRole;
-use axum_api::shared::mail::{Mail, MemoryMailer};
 use support::{Database, TestResult, state};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
+
+use axum_api::app::{serve, serve_as};
+use axum_api::config::AppRole;
+use axum_api::shared::mail::{Mail, MemoryMailer};
 
 /// A mail to `to`.
 fn mail(to: &str) -> Mail {
