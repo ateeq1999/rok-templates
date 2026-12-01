@@ -17,9 +17,8 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
 
-  static bool _isEmail(String v) => RegExp(
-        r'^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$',
-      ).hasMatch(v);
+  static bool _isEmail(String v) =>
+      RegExp(r'^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$').hasMatch(v);
 
   @override
   void dispose() {
@@ -33,7 +32,9 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
       listener: (context, state) {
         if (state is ForgotPasswordSuccess) {
           SnackbarHelper.showSuccess(
-              context, 'Password reset link sent to your email.');
+            context,
+            'Password reset link sent to your email.',
+          );
           context.go(AppRoutes.signIn);
         } else if (state is ForgotPasswordFailure) {
           final hasFieldErrors = state.fieldErrors?.isNotEmpty ?? false;
@@ -44,8 +45,9 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
       },
       builder: (context, state) {
         final isLoading = state is ForgotPasswordLoading;
-        final fieldErrors =
-            state is ForgotPasswordFailure ? state.fieldErrors : null;
+        final fieldErrors = state is ForgotPasswordFailure
+            ? state.fieldErrors
+            : null;
 
         return Scaffold(
           appBar: AppBar(title: const Text('Forgot Password')),
@@ -75,7 +77,10 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.send,
-                    autofillHints: const [AutofillHints.email, AutofillHints.username],
+                    autofillHints: const [
+                      AutofillHints.email,
+                      AutofillHints.username,
+                    ],
                     forceErrorText: fieldErrors?['email'],
                     decoration: const InputDecoration(
                       labelText: 'Email',
@@ -83,7 +88,9 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
                       prefixIcon: Icon(Icons.email_outlined),
                     ),
                     validator: (v) {
-                      if (v == null || v.isEmpty) return 'Please enter your email';
+                      if (v == null || v.isEmpty) {
+                        return 'Please enter your email';
+                      }
                       if (!_isEmail(v)) return 'Please enter a valid email';
                       return null;
                     },
@@ -95,18 +102,21 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
                         : () {
                             if (_formKey.currentState!.validate()) {
                               context.read<ForgotPasswordCubit>().submit(
-                                    email: _emailController.text,
-                                  );
+                                email: _emailController.text,
+                              );
                             }
                           },
                     style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16)),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
                     child: isLoading
                         ? const SizedBox(
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : const Text('Send Reset Link'),
                   ),

@@ -1,13 +1,14 @@
 //! `UsersRepositoryImpl`: the API's users, a page at a time, through `clients/rust`.
 
-use desktop::data::models::page::Page;
-use desktop::data::models::user::{Role, User};
-use desktop::data::providers::api::Api;
-use desktop::data::repositories::users_repository::{UsersRepository, UsersRepositoryImpl};
 use rok_ui::http::testing::MockServer;
 use rok_ui::http::{Method, Session};
 use rok_ui::runtime::block_on;
 use serde_json::json;
+
+use desktop::data::models::page::Page;
+use desktop::data::models::user::{Role, User};
+use desktop::data::providers::api::Api;
+use desktop::data::repositories::users_repository::{UsersRepository, UsersRepositoryImpl};
 
 const ID: &str = "0190c0de-0000-7000-8000-000000000002";
 

@@ -4,10 +4,11 @@
 mod support;
 
 use axum::http::{Method, StatusCode};
-use axum_api::app::seed::{self, ADMIN_EMAIL, USER_EMAIL};
-use axum_api::db::types::Role;
 use serde_json::json;
 use support::{Answer, Database, TestResult, account, call};
+
+use axum_api::app::seed::{self, ADMIN_EMAIL, USER_EMAIL};
+use axum_api::db::types::Role;
 
 /// Signs in as `email` with `password` (`POST /auth/login`).
 async fn sign_in(

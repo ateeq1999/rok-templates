@@ -12,14 +12,14 @@ String? deepLinkLocation(Uri uri) {
   if (uri.scheme != AppConfig.appScheme || uri.host != 'auth') return null;
   final query = uri.queryParameters;
   return switch (uri.path) {
-    '/verify-email' when query['token'] != null =>
-      Uri(path: AppRoutes.verifyEmail, queryParameters: {'token': query['token']})
-          .toString(),
-    '/reset-password' when query['token'] != null =>
-      Uri(
-        path: AppRoutes.resetPassword,
-        queryParameters: {'token': query['token']},
-      ).toString(),
+    '/verify-email' when query['token'] != null => Uri(
+      path: AppRoutes.verifyEmail,
+      queryParameters: {'token': query['token']},
+    ).toString(),
+    '/reset-password' when query['token'] != null => Uri(
+      path: AppRoutes.resetPassword,
+      queryParameters: {'token': query['token']},
+    ).toString(),
     '/oidc' => Uri(path: AppRoutes.oidc, queryParameters: query).toString(),
     _ => null,
   };

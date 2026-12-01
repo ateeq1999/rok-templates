@@ -1,15 +1,16 @@
 //! `AuthBloc`: events in, states out, with a fake repository.
 
+use rok_ui::bloc::test;
+use rok_ui::bloc::BoxFuture;
+use rok_ui::http::ApiError;
+use std::sync::Arc;
+
 use desktop::data::models::sign_in::{PendingSignIn, SignIn};
 use desktop::data::models::user::User;
 use desktop::data::repositories::auth_repository::AuthRepository;
 use desktop::features::auth::bloc::auth_bloc::AuthBloc;
 use desktop::features::auth::bloc::auth_event::AuthEvent;
 use desktop::features::auth::bloc::auth_state::AuthStatus;
-use rok_ui::bloc::test;
-use rok_ui::bloc::BoxFuture;
-use rok_ui::http::ApiError;
-use std::sync::Arc;
 
 /// Answers every call with an empty success.
 struct FakeAuthRepository;

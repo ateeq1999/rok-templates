@@ -16,26 +16,25 @@ class ThemeSeed {
   ];
 
   static ThemeSeed byValue(int value) => presets.firstWhere(
-        (s) => s.color.toARGB32() == value,
-        orElse: () => presets[0],
-      );
+    (s) => s.color.toARGB32() == value,
+    orElse: () => presets[0],
+  );
 }
 
 enum AppDensity { compact, standard, comfortable }
 
 extension AppDensityX on AppDensity {
   VisualDensity get visualDensity => switch (this) {
-        AppDensity.compact => VisualDensity.compact,
-        AppDensity.standard => VisualDensity.standard,
-        AppDensity.comfortable =>
-          const VisualDensity(horizontal: 2, vertical: 2),
-      };
+    AppDensity.compact => VisualDensity.compact,
+    AppDensity.standard => VisualDensity.standard,
+    AppDensity.comfortable => const VisualDensity(horizontal: 2, vertical: 2),
+  };
 
   String get label => switch (this) {
-        AppDensity.compact => 'Compact',
-        AppDensity.standard => 'Standard',
-        AppDensity.comfortable => 'Comfortable',
-      };
+    AppDensity.compact => 'Compact',
+    AppDensity.standard => 'Standard',
+    AppDensity.comfortable => 'Comfortable',
+  };
 }
 
 /// User-editable theme preferences. Persisted via SharedPreferences.
@@ -74,16 +73,16 @@ class ThemePreferences {
   static const _kDensity = 'theme.density';
 
   Map<String, Object> toPrefs() => {
-        _kThemeMode: themeMode.index,
-        _kSeedColor: seedColorValue,
-        _kRadius: borderRadius,
-        _kDensity: density.index,
-      };
+    _kThemeMode: themeMode.index,
+    _kSeedColor: seedColorValue,
+    _kRadius: borderRadius,
+    _kDensity: density.index,
+  };
 
   static ThemePreferences fromPrefs(Map<String, Object?> p) {
     return ThemePreferences(
-      themeMode: ThemeMode
-          .values[(p[_kThemeMode] as int?) ?? ThemeMode.system.index],
+      themeMode:
+          ThemeMode.values[(p[_kThemeMode] as int?) ?? ThemeMode.system.index],
       seedColorValue: (p[_kSeedColor] as int?) ?? 0xFF5B6CFF,
       borderRadius: (p[_kRadius] as num?)?.toDouble() ?? 14,
       density: AppDensity
@@ -91,5 +90,10 @@ class ThemePreferences {
     );
   }
 
-  static const preferenceKeys = <String>[_kThemeMode, _kSeedColor, _kRadius, _kDensity];
+  static const preferenceKeys = <String>[
+    _kThemeMode,
+    _kSeedColor,
+    _kRadius,
+    _kDensity,
+  ];
 }

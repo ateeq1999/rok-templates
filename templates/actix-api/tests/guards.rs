@@ -6,17 +6,18 @@
 
 mod support;
 
-use actix_api::app::AppState;
-use actix_api::db::types::Role;
-use actix_api::error::AppError;
-use actix_api::shared::auth::{Allowed, AuthUser, Guard};
-use actix_api::shared::validation::{ValidatedJson, path_config};
 use actix_web::http::{StatusCode, header};
 use actix_web::{App, HttpResponse, test, web};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use support::{Answer, Database, TestResult, account, state};
 use uuid::Uuid;
+
+use actix_api::app::AppState;
+use actix_api::db::types::Role;
+use actix_api::error::AppError;
+use actix_api::shared::auth::{Allowed, AuthUser, Guard};
+use actix_api::shared::validation::{ValidatedJson, path_config};
 
 /// Lets a caller in at their own `{id}` only, granting it.
 struct Own;

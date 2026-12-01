@@ -7,10 +7,11 @@ mod support;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use axum_api::shared::jobs::{Job, JobError, Queue, Schedule};
 use chrono::{DateTime, TimeZone, Utc};
 use serde::{Deserialize, Serialize};
 use support::{Database, TestResult};
+
+use axum_api::shared::jobs::{Job, JobError, Queue, Schedule};
 
 /// A job to schedule.
 #[derive(Debug, Default, Serialize, Deserialize)]

@@ -3,13 +3,14 @@
 
 mod support;
 
-use actix_api::db::types::Role;
-use actix_api::db::users::models::{NewUser, User};
 use actix_web::http::{Method, StatusCode};
 use rok_data::Model;
 use serde_json::json;
 use sqlx::PgPool;
 use support::{Database, TestResult, admin, call, user};
+
+use actix_api::db::types::Role;
+use actix_api::db::users::models::{NewUser, User};
 
 /// Inserts a user with `email` and `display_name`.
 async fn seed(

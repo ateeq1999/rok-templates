@@ -13,9 +13,9 @@ class LinkedIdentitiesCubit extends Cubit<LinkedIdentitiesState> {
   LinkedIdentitiesCubit({
     required AuthRepository authRepository,
     required Browser browser,
-  })  : _authRepository = authRepository,
-        _browser = browser,
-        super(const LinkedIdentitiesState());
+  }) : _authRepository = authRepository,
+       _browser = browser,
+       super(const LinkedIdentitiesState());
 
   final AuthRepository _authRepository;
   final Browser _browser;
@@ -51,12 +51,14 @@ class LinkedIdentitiesCubit extends Cubit<LinkedIdentitiesState> {
   Future<void> unlink(IdentityResponse identity) async {
     try {
       await _authRepository.unlink(identity.id);
-      emit(state.copyWith(
-        identities: [
-          for (final kept in state.identities)
-            if (kept.id != identity.id) kept,
-        ],
-      ));
+      emit(
+        state.copyWith(
+          identities: [
+            for (final kept in state.identities)
+              if (kept.id != identity.id) kept,
+          ],
+        ),
+      );
     } on ApiException catch (e) {
       emit(state.copyWith(message: e.message));
     }

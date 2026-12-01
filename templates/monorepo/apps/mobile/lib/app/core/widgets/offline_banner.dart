@@ -60,7 +60,9 @@ class _OfflineBannerState extends State<OfflineBanner> {
                 color: Theme.of(context).colorScheme.errorContainer,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 10),
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -73,8 +75,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
                       Text(
                         'No internet connection',
                         style: TextStyle(
-                          color:
-                              Theme.of(context).colorScheme.onErrorContainer,
+                          color: Theme.of(context).colorScheme.onErrorContainer,
                           fontWeight: FontWeight.w500,
                         ),
                       ),

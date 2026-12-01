@@ -38,10 +38,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
-use axum_api::app::{AppState, router};
-use axum_api::config::Config;
 use serde_json::{Map, Value};
 use tower::ServiceExt;
+
+use axum_api::app::{AppState, router};
+use axum_api::config::Config;
 
 /// The target document.
 const TARGET: &str = include_str!("spec/openapi.json");

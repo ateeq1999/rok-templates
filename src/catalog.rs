@@ -1186,6 +1186,38 @@ mod tests {
         }
     }
 
+    /// Every project is LF-only, whatever the machine it is checked out
+    /// on: each Template's root holds `.gitattributes` with `* text=auto
+    /// eol=lf`, and a Monorepo's covers every App, so no App holds one.
+    #[test]
+    fn every_template_makes_its_project_lf_only() {
+        for template in TEMPLATES {
+            for (framework, files) in builds(template) {
+                let rules: Vec<&str> = files
+                    .iter()
+                    .filter(|file| file.path.ends_with(".gitattributes"))
+                    .map(|file| file.path)
+                    .collect();
+                assert_eq!(
+                    rules,
+                    [".gitattributes"],
+                    "`{}` ({framework:?}): `.gitattributes` at the root only",
+                    template.name
+                );
+                let root = files
+                    .iter()
+                    .find(|file| file.path == ".gitattributes")
+                    .and_then(text)
+                    .unwrap_or_default();
+                assert!(
+                    root.lines().any(|line| line.trim() == "* text=auto eol=lf"),
+                    "`{}`'s `.gitattributes` does not make it LF-only:\n{root}",
+                    template.name
+                );
+            }
+        }
+    }
+
     #[test]
     fn the_monorepo_is_built_with_axum_by_default_or_actix_web() {
         let names: Vec<&str> = frameworks("monorepo").iter().map(|fw| fw.name).collect();

@@ -48,8 +48,7 @@ Widget _buildApp({
           providers: [
             BlocProvider<AuthBloc>.value(value: authBloc),
             BlocProvider(
-              create: (_) =>
-                  SignInCubit(authRepository: authRepository),
+              create: (_) => SignInCubit(authRepository: authRepository),
             ),
           ],
           child: const SignInView(),
@@ -100,7 +99,8 @@ void main() {
   group('Sign-in flow', () {
     testWidgets('SignInView renders form fields and buttons', (tester) async {
       await tester.pumpWidget(
-          _buildApp(authBloc: mockAuthBloc, authRepository: mockAuthRepository));
+        _buildApp(authBloc: mockAuthBloc, authRepository: mockAuthRepository),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Sign In'), findsWidgets);
@@ -109,37 +109,48 @@ void main() {
       expect(find.text("Don't have an account?"), findsOneWidget);
     });
 
-    testWidgets('successful sign-in updates AuthBloc and navigates to home',
-        (tester) async {
-      when(() => mockAuthRepository.signIn(
-            email: any(named: 'email'),
-            password: any(named: 'password'),
-          )).thenAnswer(
-        (_) async => SignedIn(token: 'tok', user: _testUser),
-      );
+    testWidgets('successful sign-in updates AuthBloc and navigates to home', (
+      tester,
+    ) async {
+      when(
+        () => mockAuthRepository.signIn(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenAnswer((_) async => SignedIn(token: 'tok', user: _testUser));
 
       await tester.pumpWidget(
-          _buildApp(authBloc: mockAuthBloc, authRepository: mockAuthRepository));
+        _buildApp(authBloc: mockAuthBloc, authRepository: mockAuthRepository),
+      );
       await tester.pumpAndSettle();
 
       await tester.enterText(
-          find.widgetWithText(TextFormField, 'Email'), 'test@example.com');
+        find.widgetWithText(TextFormField, 'Email'),
+        'test@example.com',
+      );
       await tester.enterText(
-          find.widgetWithText(TextFormField, 'Password'), 'password123');
+        find.widgetWithText(TextFormField, 'Password'),
+        'password123',
+      );
 
       await tester.tap(
         find.descendant(
-            of: find.byType(ElevatedButton), matching: find.text('Sign In')),
+          of: find.byType(ElevatedButton),
+          matching: find.text('Sign In'),
+        ),
       );
       await tester.pumpAndSettle();
 
       // AuthBloc should receive AuthUserChanged from the listener.
-      verify(() => mockAuthBloc.add(any(that: isA<AuthUserChanged>()))).called(1);
+      verify(
+        () => mockAuthBloc.add(any(that: isA<AuthUserChanged>())),
+      ).called(1);
     });
 
     testWidgets('tapping Sign Up navigates to sign-up screen', (tester) async {
       await tester.pumpWidget(
-          _buildApp(authBloc: mockAuthBloc, authRepository: mockAuthRepository));
+        _buildApp(authBloc: mockAuthBloc, authRepository: mockAuthRepository),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Sign Up'));
@@ -149,10 +160,12 @@ void main() {
       expect(find.byType(SignUpView), findsOneWidget);
     });
 
-    testWidgets('tapping Forgot Password navigates to forgot-password screen',
-        (tester) async {
+    testWidgets('tapping Forgot Password navigates to forgot-password screen', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-          _buildApp(authBloc: mockAuthBloc, authRepository: mockAuthRepository));
+        _buildApp(authBloc: mockAuthBloc, authRepository: mockAuthRepository),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Forgot Password?'));
@@ -162,8 +175,9 @@ void main() {
     });
 
     testWidgets('HomeView displays user info from AuthBloc', (tester) async {
-      when(() => mockAuthBloc.state)
-          .thenReturn(AuthAuthenticated(user: _testUser, token: 'tok'));
+      when(
+        () => mockAuthBloc.state,
+      ).thenReturn(AuthAuthenticated(user: _testUser, token: 'tok'));
 
       final router = GoRouter(
         initialLocation: AppRoutes.home,

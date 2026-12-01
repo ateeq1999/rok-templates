@@ -19,7 +19,9 @@ class SettingsView extends StatelessWidget {
       listener: (context, state) {
         if (state is SettingsPasswordChanged) {
           SnackbarHelper.showSuccess(
-              context, 'Password changed. Sign in with the new one.');
+            context,
+            'Password changed. Sign in with the new one.',
+          );
         } else if (state is SettingsTwoFactorSetUp) {
           _showTwoFactorQrDialog(context, state.uri, state.secret);
         } else if (state is SettingsTwoFactorEnabled) {
@@ -27,7 +29,9 @@ class SettingsView extends StatelessWidget {
           context.read<SettingsCubit>().resetToInitial();
         } else if (state is SettingsTwoFactorDisabled) {
           SnackbarHelper.showSuccess(
-              context, 'Two-factor authentication disabled');
+            context,
+            'Two-factor authentication disabled',
+          );
           context.read<SettingsCubit>().resetToInitial();
         } else if (state is SettingsFailure) {
           SnackbarHelper.showError(context, state.message);
@@ -67,15 +71,19 @@ class SettingsView extends StatelessWidget {
                       ),
                     if (flags.twoFactor && twoFactorEnabled)
                       ListTile(
-                        leading: const Icon(Icons.verified_user,
-                            color: Colors.green),
+                        leading: const Icon(
+                          Icons.verified_user,
+                          color: Colors.green,
+                        ),
                         title: const Text('Two-Factor Auth'),
                         subtitle: const Text('Enabled'),
                         trailing: TextButton(
                           onPressed: () =>
                               _showDisableTwoFactorDialog(context, cubit),
-                          child: const Text('Disable',
-                              style: TextStyle(color: Colors.red)),
+                          child: const Text(
+                            'Disable',
+                            style: TextStyle(color: Colors.red),
+                          ),
                         ),
                       ),
                     const Divider(),
@@ -85,7 +93,8 @@ class SettingsView extends StatelessWidget {
                         leading: const Icon(Icons.palette_outlined),
                         title: const Text('Appearance'),
                         subtitle: const Text(
-                            'Theme, color, corner radius, density'),
+                          'Theme, color, corner radius, density',
+                        ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => context.push(AppRoutes.appearance),
                       ),
@@ -102,8 +111,7 @@ class SettingsView extends StatelessWidget {
     );
   }
 
-  void _showTwoFactorQrDialog(
-      BuildContext context, String uri, String secret) {
+  void _showTwoFactorQrDialog(BuildContext context, String uri, String secret) {
     final codeController = TextEditingController();
     final cubit = context.read<SettingsCubit>();
     showDialog<void>(
@@ -119,7 +127,9 @@ class SettingsView extends StatelessWidget {
               '1. Open your authenticator app (Google Authenticator, Authy, etc.).',
             ),
             const SizedBox(height: 8),
-            const Text('2. Add this account (copy the URI) or type the secret in:'),
+            const Text(
+              '2. Add this account (copy the URI) or type the secret in:',
+            ),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(8),
@@ -130,8 +140,10 @@ class SettingsView extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: SelectableText(secret,
-                        style: const TextStyle(fontSize: 12)),
+                    child: SelectableText(
+                      secret,
+                      style: const TextStyle(fontSize: 12),
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.copy, size: 16),
@@ -182,8 +194,7 @@ class SettingsView extends StatelessWidget {
     );
   }
 
-  void _showDisableTwoFactorDialog(
-      BuildContext context, SettingsCubit cubit) {
+  void _showDisableTwoFactorDialog(BuildContext context, SettingsCubit cubit) {
     final passwordController = TextEditingController();
     showDialog<void>(
       context: context,
@@ -211,8 +222,7 @@ class SettingsView extends StatelessWidget {
                 cubit.disableTwoFactor(currentPassword: password);
               }
             },
-            child: const Text('Disable',
-                style: TextStyle(color: Colors.white)),
+            child: const Text('Disable', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -221,7 +231,9 @@ class SettingsView extends StatelessWidget {
 
   /// Two-factor is on: the recovery codes, shown once.
   void _showRecoveryCodesDialog(
-      BuildContext context, List<String> recoveryCodes) {
+    BuildContext context,
+    List<String> recoveryCodes,
+  ) {
     final codes = recoveryCodes.join('\n');
     showDialog<void>(
       context: context,
@@ -257,8 +269,7 @@ class SettingsView extends StatelessWidget {
     );
   }
 
-  void _showChangePasswordDialog(
-      BuildContext context, SettingsCubit cubit) {
+  void _showChangePasswordDialog(BuildContext context, SettingsCubit cubit) {
     final currentPassController = TextEditingController();
     final newPassController = TextEditingController();
     showDialog<void>(
@@ -271,8 +282,7 @@ class SettingsView extends StatelessWidget {
             TextField(
               controller: currentPassController,
               obscureText: true,
-              decoration:
-                  const InputDecoration(labelText: 'Current Password'),
+              decoration: const InputDecoration(labelText: 'Current Password'),
             ),
             const SizedBox(height: 16),
             TextField(

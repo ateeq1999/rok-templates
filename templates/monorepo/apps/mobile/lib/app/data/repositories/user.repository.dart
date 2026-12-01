@@ -13,9 +13,7 @@ class UserRepository {
 
   /// Sets the display name; `null` clears it.
   Future<AccountResponse> updateDisplayName(String? displayName) =>
-      _api.users.updateMe(
-        UpdateProfileDto(displayName: Nullable(displayName)),
-      );
+      _api.users.updateMe(UpdateProfileDto(displayName: Nullable(displayName)));
 
   /// Makes `bytes` (a JPEG, PNG or WebP image, its type `contentType`)
   /// the profile photo.
@@ -29,8 +27,8 @@ class UserRepository {
   /// The profile photo's URL on the API, or `null` without one: the API
   /// answers it as a path on its origin.
   Uri? avatarUri(AccountResponse user) => switch (user.avatarUrl) {
-        final String path when path.startsWith('/') => _api.url(path),
-        final String url => Uri.tryParse(url),
-        null => null,
-      };
+    final String path when path.startsWith('/') => _api.url(path),
+    final String url => Uri.tryParse(url),
+    null => null,
+  };
 }

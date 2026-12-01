@@ -6,7 +6,6 @@ mod support;
 
 use std::sync::Arc;
 
-use actix_api::shared::security::breach::BreachCheck;
 use actix_web::http::{Method, StatusCode};
 use async_trait::async_trait;
 use serde_json::{Value, json};
@@ -14,6 +13,8 @@ use support::{
     APP_URL, Database, PASSWORD, TestResult, call, call_with, mailed, mailed_token,
     register_verified, state, state_with,
 };
+
+use actix_api::shared::security::breach::BreachCheck;
 
 const REGISTER: &str = "/api/v1/auth/register";
 const VERIFY: &str = "/api/v1/auth/email/verify";

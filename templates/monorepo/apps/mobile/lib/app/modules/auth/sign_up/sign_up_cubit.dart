@@ -8,8 +8,8 @@ part 'sign_up_state.dart';
 
 class SignUpCubit extends Cubit<SignUpState> {
   SignUpCubit({required AuthRepository authRepository})
-      : _authRepository = authRepository,
-        super(const SignUpInitial());
+    : _authRepository = authRepository,
+      super(const SignUpInitial());
 
   final AuthRepository _authRepository;
 
@@ -21,17 +21,11 @@ class SignUpCubit extends Cubit<SignUpState> {
     emit(state);
   }
 
-  Future<void> signUp({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signUp({required String email, required String password}) async {
     if (state is SignUpLoading) return;
     emit(const SignUpLoading());
     try {
-      await _authRepository.signUp(
-        email: email.trim(),
-        password: password,
-      );
+      await _authRepository.signUp(email: email.trim(), password: password);
       emit(const SignUpSuccess());
     } on ApiException catch (e) {
       emit(SignUpFailure(e.message, fieldErrors: e.fieldErrors));

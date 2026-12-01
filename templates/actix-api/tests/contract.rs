@@ -41,10 +41,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use actix_api::app::{AppState, app};
-use actix_api::config::Config;
 use actix_web::test;
 use serde_json::{Map, Value};
+
+use actix_api::app::{AppState, app};
+use actix_api::config::Config;
 
 /// The target document.
 const TARGET: &str = include_str!("spec/openapi.json");

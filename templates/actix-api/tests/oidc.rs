@@ -16,14 +16,15 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use actix_api::app::AppState;
-use actix_api::shared::oidc::{FakeIdentityProvider, Identity, IdentityProviders};
 use actix_web::http::{Method, StatusCode};
 use serde_json::{Value, json};
 use support::{
     APP_URL, Database, PASSWORD, TestResult, call_with, register_verified, send, state, state_with,
 };
 use totp_rs::{Algorithm, Secret, TOTP};
+
+use actix_api::app::AppState;
+use actix_api::shared::oidc::{FakeIdentityProvider, Identity, IdentityProviders};
 
 type Error = Box<dyn std::error::Error>;
 

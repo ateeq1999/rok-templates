@@ -3,6 +3,11 @@
 
 use std::sync::Arc;
 
+use rok_ui::bloc::test;
+use rok_ui::http::testing::MockServer;
+use rok_ui::http::Method;
+use serde_json::json;
+
 use desktop::data::models::user::{Role, User};
 use desktop::data::providers::api::Api;
 use desktop::data::providers::token_store::MemoryTokenStore;
@@ -10,10 +15,6 @@ use desktop::data::repositories::auth_repository::AuthRepositoryImpl;
 use desktop::features::auth::bloc::auth_bloc::AuthBloc;
 use desktop::features::auth::bloc::auth_event::AuthEvent;
 use desktop::features::auth::bloc::auth_state::{AuthState, AuthStatus};
-use rok_ui::bloc::test;
-use rok_ui::http::testing::MockServer;
-use rok_ui::http::Method;
-use serde_json::json;
 
 const REGISTER: &str = "/api/v1/auth/register";
 const LOGIN: &str = "/api/v1/auth/login";

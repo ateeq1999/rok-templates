@@ -7,11 +7,6 @@ mod support;
 
 use std::time::Duration;
 
-use grpc_api::app::{self, AppState};
-use grpc_api::config::AppRole;
-use grpc_api::features::proto;
-use grpc_api::features::proto::users_service_client::UsersServiceClient;
-use grpc_api::shared::mail::transport::LogMailer;
 use support::{TestResult, channel, config, offline, state};
 use tokio::net::TcpListener;
 use tokio_stream::StreamExt;
@@ -26,6 +21,12 @@ use tonic_reflection::pb::v1::server_reflection_client::ServerReflectionClient;
 use tonic_reflection::pb::v1::server_reflection_request::MessageRequest;
 use tonic_reflection::pb::v1::server_reflection_response::MessageResponse;
 use uuid::Uuid;
+
+use grpc_api::app::{self, AppState};
+use grpc_api::config::AppRole;
+use grpc_api::features::proto;
+use grpc_api::features::proto::users_service_client::UsersServiceClient;
+use grpc_api::shared::mail::transport::LogMailer;
 
 /// A channel to the whole application over a pool that never connects: the
 /// API behind the caller check, health and reflection beside it.

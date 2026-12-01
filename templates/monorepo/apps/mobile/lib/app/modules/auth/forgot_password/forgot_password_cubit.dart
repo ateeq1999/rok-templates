@@ -8,8 +8,8 @@ part 'forgot_password_state.dart';
 
 class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
   ForgotPasswordCubit({required AuthRepository authRepository})
-      : _authRepository = authRepository,
-        super(const ForgotPasswordInitial());
+    : _authRepository = authRepository,
+      super(const ForgotPasswordInitial());
 
   final AuthRepository _authRepository;
 

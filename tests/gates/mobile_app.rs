@@ -5,8 +5,8 @@
 //! real project's configuration. Then, in the scaffolded `apps/mobile`,
 //! the App's own checks with Flutter's tooling: `flutter pub get
 //! --enforce-lockfile` (its pinned `pubspec.lock`, never a new resolution; it
-//! resolves the generated `clients/dart` by path), `flutter analyze` and
-//! `flutter test`, which runs the sign-in screen's golden test with the
+//! resolves the generated `clients/dart` by path), `flutter analyze`,
+//! `dart format` (which must change nothing) and `flutter test`, which runs the sign-in screen's golden test with the
 //! App's bundled fonts (and its golden image written byte for byte), then
 //! `flutter build apk --debug`, which needs an Android SDK: without one it
 //! is skipped with a printed note (never in CI, where the runner has one).
@@ -29,6 +29,23 @@ fn flutter() -> Option<PathBuf> {
     };
     candidates.iter().map(PathBuf::from).find(|flutter| {
         Command::new(flutter)
+            .arg("--version")
+            .output()
+            .is_ok_and(|output| output.status.success())
+    })
+}
+
+/// The `dart` Flutter ships beside `flutter` on `PATH` (on Windows, its
+/// `dart.bat`): its `dart format` is the formatter the mobile App is
+/// formatted with.
+fn dart() -> Option<PathBuf> {
+    let candidates: &[&str] = if cfg!(windows) {
+        &["dart.bat", "dart"]
+    } else {
+        &["dart"]
+    };
+    candidates.iter().map(PathBuf::from).find(|dart| {
+        Command::new(dart)
             .arg("--version")
             .output()
             .is_ok_and(|output| output.status.success())
@@ -98,6 +115,15 @@ fn monorepo_mobile_app_analyzes_and_tests() -> Result<()> {
         );
     }
     check(&flutter, &mobile, &["analyze", "--fatal-infos"])?;
+    // The App is formatted as `dart format` formats it, at the language
+    // version its `pubspec.yaml` names: formatting a fresh project changes
+    // nothing (`pub get` above resolves that version).
+    let dart = dart().context("`flutter` runs but its `dart` does not")?;
+    check(
+        &dart,
+        &mobile,
+        &["format", "--output=none", "--set-exit-if-changed", "."],
+    )?;
     check(&flutter, &mobile, &["test"])?;
     if has_android_sdk() {
         check(&flutter, &mobile, &["build", "apk", "--debug"])?;

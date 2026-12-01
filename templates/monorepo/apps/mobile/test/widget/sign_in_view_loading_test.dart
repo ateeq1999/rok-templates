@@ -38,10 +38,7 @@ const _testFlags = FeatureFlags(
   themeCustomization: true,
 );
 
-Widget _buildSut({
-  required SignInCubit cubit,
-  required AuthBloc authBloc,
-}) {
+Widget _buildSut({required SignInCubit cubit, required AuthBloc authBloc}) {
   return RepositoryProvider<FeatureFlags>.value(
     value: _testFlags,
     child: MaterialApp.router(
@@ -54,7 +51,9 @@ Widget _buildSut({
               providers: [
                 BlocProvider<AuthBloc>.value(value: authBloc),
                 BlocProvider<SignInCubit>.value(value: cubit),
-                BlocProvider<ContinueWithCubit>.value(value: NoProvidersCubit()),
+                BlocProvider<ContinueWithCubit>.value(
+                  value: NoProvidersCubit(),
+                ),
               ],
               child: const SignInView(),
             ),
@@ -77,12 +76,14 @@ void main() {
   });
 
   group('SignInView — loading indicator', () {
-    testWidgets('shows CircularProgressIndicator when state is SignInLoading',
-        (tester) async {
+    testWidgets('shows CircularProgressIndicator when state is SignInLoading', (
+      tester,
+    ) async {
       when(() => mockCubit.state).thenReturn(const SignInLoading());
 
-      await tester
-          .pumpWidget(_buildSut(cubit: mockCubit, authBloc: mockAuthBloc));
+      await tester.pumpWidget(
+        _buildSut(cubit: mockCubit, authBloc: mockAuthBloc),
+      );
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -95,12 +96,14 @@ void main() {
       );
     });
 
-    testWidgets('shows Sign In text when state is SignInInitial',
-        (tester) async {
+    testWidgets('shows Sign In text when state is SignInInitial', (
+      tester,
+    ) async {
       when(() => mockCubit.state).thenReturn(const SignInInitial());
 
-      await tester
-          .pumpWidget(_buildSut(cubit: mockCubit, authBloc: mockAuthBloc));
+      await tester.pumpWidget(
+        _buildSut(cubit: mockCubit, authBloc: mockAuthBloc),
+      );
       await tester.pump();
 
       expect(
@@ -113,39 +116,44 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
-    testWidgets('ElevatedButton.onPressed is null during loading',
-        (tester) async {
+    testWidgets('ElevatedButton.onPressed is null during loading', (
+      tester,
+    ) async {
       when(() => mockCubit.state).thenReturn(const SignInLoading());
 
-      await tester
-          .pumpWidget(_buildSut(cubit: mockCubit, authBloc: mockAuthBloc));
+      await tester.pumpWidget(
+        _buildSut(cubit: mockCubit, authBloc: mockAuthBloc),
+      );
       await tester.pump();
 
-      final button =
-          tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+      final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
       expect(button.onPressed, isNull);
     });
 
-    testWidgets('ElevatedButton.onPressed is not null when not loading',
-        (tester) async {
+    testWidgets('ElevatedButton.onPressed is not null when not loading', (
+      tester,
+    ) async {
       when(() => mockCubit.state).thenReturn(const SignInInitial());
 
-      await tester
-          .pumpWidget(_buildSut(cubit: mockCubit, authBloc: mockAuthBloc));
+      await tester.pumpWidget(
+        _buildSut(cubit: mockCubit, authBloc: mockAuthBloc),
+      );
       await tester.pump();
 
-      final button =
-          tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+      final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
       expect(button.onPressed, isNotNull);
     });
 
-    testWidgets('shows no progress indicator when in failure state',
-        (tester) async {
-      when(() => mockCubit.state)
-          .thenReturn(const SignInFailure('Invalid credentials'));
+    testWidgets('shows no progress indicator when in failure state', (
+      tester,
+    ) async {
+      when(
+        () => mockCubit.state,
+      ).thenReturn(const SignInFailure('Invalid credentials'));
 
-      await tester
-          .pumpWidget(_buildSut(cubit: mockCubit, authBloc: mockAuthBloc));
+      await tester.pumpWidget(
+        _buildSut(cubit: mockCubit, authBloc: mockAuthBloc),
+      );
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsNothing);

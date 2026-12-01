@@ -1,15 +1,16 @@
 //! `AuthRepositoryImpl`: signing in and out of `apps/api` through `clients/rust`.
 
-use desktop::data::models::sign_in::SignIn;
-use desktop::data::models::user::{Role, User};
-use desktop::data::providers::api::Api;
-use desktop::data::repositories::auth_repository::{AuthRepository, AuthRepositoryImpl};
 use gpui::SharedString;
 use rok_ui::form::{self, ServerErrorOptions};
 use rok_ui::http::testing::MockServer;
 use rok_ui::http::{Method, Session};
 use rok_ui::runtime::block_on;
 use serde_json::json;
+
+use desktop::data::models::sign_in::SignIn;
+use desktop::data::models::user::{Role, User};
+use desktop::data::providers::api::Api;
+use desktop::data::repositories::auth_repository::{AuthRepository, AuthRepositoryImpl};
 
 const LOGIN: &str = "/api/v1/auth/login";
 const ME: &str = "/api/v1/auth/me";

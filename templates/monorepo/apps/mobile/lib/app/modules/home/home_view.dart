@@ -12,8 +12,7 @@ class HomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
-        final user =
-            state is AuthAuthenticated ? state.user : null;
+        final user = state is AuthAuthenticated ? state.user : null;
 
         return Scaffold(
           appBar: AppBar(title: const Text('Home')),

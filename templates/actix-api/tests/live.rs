@@ -8,12 +8,6 @@ use std::future::poll_fn;
 use std::pin::pin;
 use std::time::Duration;
 
-use actix_api::app::{AppState, app};
-use actix_api::db::types::Role;
-use actix_api::error::AppError;
-use actix_api::features::live;
-use actix_api::shared::auth::{AuthUser, Guard};
-use actix_api::shared::live::publish;
 use actix_web::body::MessageBody;
 use actix_web::dev::ServiceResponse;
 use actix_web::http::{StatusCode, header};
@@ -21,6 +15,13 @@ use actix_web::{App, test, web};
 use serde_json::{Value, json};
 use support::{Database, TestResult, account, state};
 use uuid::Uuid;
+
+use actix_api::app::{AppState, app};
+use actix_api::db::types::Role;
+use actix_api::error::AppError;
+use actix_api::features::live;
+use actix_api::shared::auth::{AuthUser, Guard};
+use actix_api::shared::live::publish;
 
 /// `POST /api/v1/live/tickets` with `token`.
 fn ticket(token: &str) -> test::TestRequest {

@@ -11,14 +11,6 @@ mod support;
 
 use std::time::Duration;
 
-use grpc_api::app;
-use grpc_api::db::queries::api_keys::{InsertApiKeyParams, insert_api_key};
-use grpc_api::db::types::{ApiKeyScope, Role};
-use grpc_api::db::users::models::{NewUser, User};
-use grpc_api::features::proto;
-use grpc_api::features::proto::users_service_client::UsersServiceClient;
-use grpc_api::shared::auth::{Claims, JwtKeys};
-use grpc_api::shared::security::api_key::NewApiKey;
 use jsonwebtoken::{EncodingKey, Header};
 use sqlx::PgPool;
 use support::{Database, TestResult, channel, config, offline};
@@ -27,6 +19,15 @@ use tonic::transport::Channel;
 use tonic::{Code, Request, Status};
 use tonic_health::server::HealthReporter;
 use uuid::Uuid;
+
+use grpc_api::app;
+use grpc_api::db::queries::api_keys::{InsertApiKeyParams, insert_api_key};
+use grpc_api::db::types::{ApiKeyScope, Role};
+use grpc_api::db::users::models::{NewUser, User};
+use grpc_api::features::proto;
+use grpc_api::features::proto::users_service_client::UsersServiceClient;
+use grpc_api::shared::auth::{Claims, JwtKeys};
+use grpc_api::shared::security::api_key::NewApiKey;
 
 /// The test application's `JWT_SECRET` (`support::config`).
 const SECRET: &str = "a test secret of at least 32 bytes";

@@ -1,10 +1,11 @@
 //! The API on a real socket for [`crate::Api`]: actix-web's server.
 
-use actix_api::app::{AppState, app};
 use actix_web::HttpServer;
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
+
+use actix_api::app::{AppState, app};
 
 /// Serves `state` on `listener` until `stopped` fires; the task ends once
 /// the server has drained.

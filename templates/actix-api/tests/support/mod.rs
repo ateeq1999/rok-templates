@@ -14,6 +14,13 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use actix_web::http::{Method, StatusCode, header};
+use actix_web::{test, web};
+use serde_json::Value;
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use sqlx::{AssertSqlSafe, PgPool};
+use uuid::Uuid;
+
 use actix_api::app::{AppState, app};
 use actix_api::config::Config;
 use actix_api::db::schema::SCHEMA_SQL;
@@ -22,12 +29,6 @@ use actix_api::db::users::models::{NewUser, User};
 use actix_api::shared::jobs::{Queue, Worker};
 use actix_api::shared::mail::{Mail, MemoryMailer, SendMail};
 use actix_api::shared::security::jwt::JwtKeys;
-use actix_web::http::{Method, StatusCode, header};
-use actix_web::{test, web};
-use serde_json::Value;
-use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
-use sqlx::{AssertSqlSafe, PgPool};
-use uuid::Uuid;
 
 /// What a test returns.
 pub type TestResult = Result<(), Box<dyn std::error::Error>>;

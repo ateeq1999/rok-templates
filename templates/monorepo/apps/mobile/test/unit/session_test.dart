@@ -35,8 +35,7 @@ void main() {
     await subscription.cancel();
   });
 
-  test('a 401 to a token the session has replaced keeps the new one',
-      () async {
+  test('a 401 to a token the session has replaced keeps the new one', () async {
     await session.saveToken('tok-2');
 
     await session.expired('tok-1');

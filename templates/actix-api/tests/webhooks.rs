@@ -5,13 +5,14 @@
 
 mod support;
 
-use actix_api::app::AppState;
-use actix_api::shared::auth::{Delivery, SignedWebhook, WebhookSecret, WebhookVerifier};
 use actix_web::http::StatusCode;
 use actix_web::{App, HttpResponse, test, web};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::{Answer, TestResult, state_with};
+
+use actix_api::app::AppState;
+use actix_api::shared::auth::{Delivery, SignedWebhook, WebhookSecret, WebhookVerifier};
 
 /// The provider's secret, as its dashboard would show it.
 const SECRET: &str = "whsec_c2VjcmV0LWZvci10aGUtdGVzdHMtb25seQ==";

@@ -93,7 +93,8 @@ fn monorepo_scaffold_writes_the_web_app_whole() -> Result<()> {
 }
 
 /// The gate: scaffold the monorepo, then install the web App's locked
-/// dependencies, typecheck it, run its tests and start its dev server.
+/// dependencies, typecheck it, check its formatting, run its tests and
+/// start its dev server.
 #[test]
 fn monorepo_web_app_installs_typechecks_and_tests() -> Result<()> {
     if crate::generator_missing() {
@@ -110,6 +111,9 @@ fn monorepo_web_app_installs_typechecks_and_tests() -> Result<()> {
     run(&bun, &web, &["install", "--frozen-lockfile"])?;
     route_tree_is_current(&bun, &web)?;
     run(&bun, &web, &["run", "typecheck"])?;
+    // Formatted as the locked Prettier formats it: formatting a fresh
+    // project changes nothing.
+    run(&bun, &web, &["run", "check"])?;
     // From the root, through its scripts-only `package.json`: whatever the
     // shell's directory, `test:web` and `dev:web` run the App's own scripts.
     run(&bun, project.path(), &["run", "test:web"])?;

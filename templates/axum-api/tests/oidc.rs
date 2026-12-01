@@ -17,13 +17,14 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::http::{Method, StatusCode};
-use axum_api::app::AppState;
-use axum_api::shared::oidc::{FakeIdentityProvider, Identity, IdentityProviders};
 use serde_json::{Value, json};
 use support::{
     APP_URL, Database, PASSWORD, TestResult, call_with, register_verified, send, state, state_with,
 };
 use totp_rs::{Algorithm, Secret, TOTP};
+
+use axum_api::app::AppState;
+use axum_api::shared::oidc::{FakeIdentityProvider, Identity, IdentityProviders};
 
 type Error = Box<dyn std::error::Error>;
 

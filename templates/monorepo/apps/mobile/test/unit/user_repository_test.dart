@@ -13,12 +13,12 @@ void main() {
   setUp(() => requests = []);
 
   UserRepository repository(Map<String, Object?> answer) => UserRepository(
-        fakeApi(
-          (_) async => json(answer),
-          session: Session(token: () => 'tok-1'),
-          requests: requests,
-        ),
-      );
+    fakeApi(
+      (_) async => json(answer),
+      session: Session(token: () => 'tok-1'),
+      requests: requests,
+    ),
+  );
 
   test('getMe reads the signed-in user with the session token', () async {
     final user = await repository(userJson()).getMe();
@@ -30,8 +30,9 @@ void main() {
   });
 
   test('updateDisplayName patches the display name', () async {
-    final user = await repository(userJson(displayName: 'Ada L.'))
-        .updateDisplayName('Ada L.');
+    final user = await repository(
+      userJson(displayName: 'Ada L.'),
+    ).updateDisplayName('Ada L.');
 
     expect(requests.single.method, 'PATCH');
     expect(jsonDecode(requests.single.body), {'display_name': 'Ada L.'});
@@ -39,8 +40,9 @@ void main() {
   });
 
   test('uploadAvatar puts the image bytes with their type', () async {
-    await repository(userJson(avatarUrl: '/api/v1/avatars/a.png'))
-        .uploadAvatar([1, 2, 3], 'image/png');
+    await repository(
+      userJson(avatarUrl: '/api/v1/avatars/a.png'),
+    ).uploadAvatar([1, 2, 3], 'image/png');
 
     final request = requests.single;
     expect(request.method, 'PUT');
@@ -51,11 +53,14 @@ void main() {
 
   test('avatarUri resolves the API\'s path on its origin', () {
     final repo = repository(userJson());
-    final withAvatar =
-        AccountResponse.fromJson(userJson(avatarUrl: '/api/v1/avatars/a.png'));
+    final withAvatar = AccountResponse.fromJson(
+      userJson(avatarUrl: '/api/v1/avatars/a.png'),
+    );
 
-    expect(repo.avatarUri(withAvatar).toString(),
-        '$apiOrigin/api/v1/avatars/a.png');
+    expect(
+      repo.avatarUri(withAvatar).toString(),
+      '$apiOrigin/api/v1/avatars/a.png',
+    );
     expect(repo.avatarUri(testUser()), isNull);
   });
 }

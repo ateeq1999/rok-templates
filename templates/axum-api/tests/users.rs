@@ -4,12 +4,13 @@
 mod support;
 
 use axum::http::{Method, StatusCode};
-use axum_api::db::types::Role;
-use axum_api::db::users::models::{NewUser, User};
 use rok_data::Model;
 use serde_json::json;
 use sqlx::PgPool;
 use support::{Database, TestResult, admin, call, user};
+
+use axum_api::db::types::Role;
+use axum_api::db::users::models::{NewUser, User};
 
 /// Inserts a user with `email` and `display_name`.
 async fn seed(

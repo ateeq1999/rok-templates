@@ -3,11 +3,12 @@
 
 mod support;
 
-use actix_api::app::seed::{self, ADMIN_EMAIL, USER_EMAIL};
-use actix_api::db::types::Role;
 use actix_web::http::{Method, StatusCode};
 use serde_json::json;
 use support::{Answer, Database, TestResult, account, call};
+
+use actix_api::app::seed::{self, ADMIN_EMAIL, USER_EMAIL};
+use actix_api::db::types::Role;
 
 /// Signs in as `email` with `password` (`POST /auth/login`).
 async fn sign_in(

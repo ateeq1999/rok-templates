@@ -16,8 +16,7 @@ class TwoFactorView extends StatefulWidget {
   State<TwoFactorView> createState() => _TwoFactorViewState();
 }
 
-class _TwoFactorViewState extends State<TwoFactorView>
-    with SecureScreenMixin {
+class _TwoFactorViewState extends State<TwoFactorView> with SecureScreenMixin {
   final _codeController = TextEditingController();
 
   @override
@@ -33,8 +32,8 @@ class _TwoFactorViewState extends State<TwoFactorView>
         if (state is TwoFactorSuccess) {
           Clipboard.setData(const ClipboardData(text: ''));
           context.read<AuthBloc>().add(
-                AuthUserChanged(user: state.user, token: state.token),
-              );
+            AuthUserChanged(user: state.user, token: state.token),
+          );
           context.go(AppRoutes.home);
         } else if (state is TwoFactorFailure) {
           _codeController.clear();
@@ -56,8 +55,7 @@ class _TwoFactorViewState extends State<TwoFactorView>
                   const SizedBox(height: 24),
                   const Text(
                     'Enter Verification Code',
-                    style:
-                        TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   const Text(
@@ -82,9 +80,7 @@ class _TwoFactorViewState extends State<TwoFactorView>
                       ),
                       onChanged: (value) {
                         if (value.length == 6) {
-                          context
-                              .read<TwoFactorCubit>()
-                              .verify(code: value);
+                          context.read<TwoFactorCubit>().verify(code: value);
                         }
                       },
                     ),
@@ -93,19 +89,23 @@ class _TwoFactorViewState extends State<TwoFactorView>
                   ElevatedButton(
                     onPressed: isLoading
                         ? null
-                        : () => context
-                            .read<TwoFactorCubit>()
-                            .verify(code: _codeController.text),
+                        : () => context.read<TwoFactorCubit>().verify(
+                            code: _codeController.text,
+                          ),
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
-                          vertical: 16, horizontal: 48),
+                        vertical: 16,
+                        horizontal: 48,
+                      ),
                     ),
                     child: isLoading
                         ? const SizedBox(
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : const Text('Verify'),
                   ),
